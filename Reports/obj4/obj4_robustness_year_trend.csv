@@ -1,0 +1,7 @@
+model,n,year10_pct,lower,upper,adj_R2
+Main model,5536,-7.3,-10.6,-3.8,0.614
+Without agency,5536,-8.1,-10.8,-5.2,0.608
+Without height_km,5536,-9.9,-12.8,-7.0,0.553
+Without 0-day expeditions,5527,-7.3,-10.6,-3.9,0.625
+Without influential (Cook's D > 4/n),5239,-7.4,-10.1,-4.6,0.726
+With route variables,4530,-7.6,-12.2,-2.8,0.655
