@@ -3,6 +3,8 @@ import numpy as np
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
 import matplotlib.pyplot as plt
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", 200)
 from scipy.stats import poisson
 from helpers import load_expeditions, REPORTS
 from patsy import build_design_matrices
@@ -214,3 +216,78 @@ for y in [1970, 1990, 2020]:
 res = pd.DataFrame(res, columns=["comparison", "RR", "lower", "upper"]).round(3)
 print(res)
 res.to_csv(OUT / "obj3_rate_ratio_contrasts.csv", index=False)
+
+# =====================================================================
+# Step 12: Sensitivity analysis - same model, data from 1970 onwards
+#          (protocol 5.8, point 5)
+# =====================================================================
+m70 = m3[m3["year"] >= 1970].copy()
+for c in ["season", "host", "peak_group"]:
+    m70[c] = m70[c].cat.remove_unused_categories()
+m70 = m70.reset_index(drop=True)
+print("Rows from 1970:", len(m70), "| deaths:", m70["deaths"].sum())
+
+# Same adjusted Poisson model, clustered by expedition
+clusters70 = pd.factorize(m70["expid_year"])[0]
+m_adj70 = smf.glm(f_adj, data=m70, family=sm.families.Poisson(),
+                  offset=m70["log_at_risk"]).fit(
+    cov_type="cluster", cov_kwds={"groups": clusters70})
+
+# Wald test of the group x year interaction in the 1970+ model
+names70 = m_adj70.model.exog_names
+inter70 = [i for i, n in enumerate(names70) if "C(group)" in n and "cr(year" in n]
+R70 = np.zeros((len(inter70), len(names70)))
+for row_i, i in enumerate(inter70):
+    R70[row_i, i] = 1
+print("Wald test from 1970:", m_adj70.wald_test(R70, scalar=True))
+
+
+def rr_contrast_model(model, row_a, row_b):
+    """Rate ratio (with 95% CI) between two covariate profiles for any fitted model."""
+    spec_m = model.model.data.model_spec
+    Xa = np.asarray(build_design_matrices([spec_m], row_a)[0])
+    Xb = np.asarray(build_design_matrices([spec_m], row_b)[0])
+    d = (Xa - Xb).ravel()
+    est = d @ model.params.values
+    se = np.sqrt(d @ model.cov_params().values @ d)
+    return np.exp([est, est - 1.96 * se, est + 1.96 * se])
+
+
+# Same contrasts in the main model (from 1950) and in the 1970+ model
+comparisons = [
+    ("Member: 2020 vs 1990", (2020, "Member"), (1990, "Member")),
+    ("Member: 2020 vs 1970", (2020, "Member"), (1970, "Member")),
+    ("Hired staff: 2020 vs 1990", (2020, "Hired staff"), (1990, "Hired staff")),
+    ("Hired staff: 2020 vs 1970", (2020, "Hired staff"), (1970, "Hired staff")),
+    ("Hired vs Member in 1990", (1990, "Hired staff"), (1990, "Member")),
+    ("Hired vs Member in 2020", (2020, "Hired staff"), (2020, "Member")),
+]
+rows = []
+for label, a, b_ in comparisons:
+    main = rr_contrast_model(m_adj, profile(*a), profile(*b_))
+    sens = rr_contrast_model(m_adj70, profile(*a), profile(*b_))
+    rows.append([label, *main, *sens])
+sens_tab = pd.DataFrame(rows, columns=["comparison",
+                                       "RR_1950", "lower_1950", "upper_1950",
+                                       "RR_1970", "lower_1970", "upper_1970"]).round(3)
+print(sens_tab)
+sens_tab.to_csv(OUT / "obj3_sensitivity_from_1970.csv", index=False)
+
+# Curves: main model (solid) vs 1970+ model (dashed)
+grid70 = grid[grid["year"] >= 1970].copy()
+pred70 = m_adj70.get_prediction(
+    grid70, offset=np.log(np.full(len(grid70), 100.0))).summary_frame()
+grid70["rate_1970"] = pred70["mean"].values
+
+fig, ax = plt.subplots(figsize=(8, 5))
+for g, col in [("Member", "#1f77b4"), ("Hired staff", "#d62728")]:
+    d = grid70[grid70["group"] == g]
+    ax.plot(d["year"], d["rate"], color=col, label=f"{g} (data from 1950)")
+    ax.plot(d["year"], d["rate_1970"], color=col, linestyle="--",
+            label=f"{g} (data from 1970)")
+ax.set_xlabel("Calendar year")
+ax.set_ylabel("Deaths per 100 persons")
+ax.set_title("Sensitivity analysis: model fitted on data from 1970")
+ax.legend()
+fig.tight_layout()
+fig.savefig(OUT / "obj3_sensitivity_from_1970.png", dpi=150)
