@@ -6,7 +6,9 @@ interface_meta==2.0.1
 kiwisolver==1.5.1
 matplotlib==3.11.2
 narwhals==2.29.0
-numpy==2.5.5
+numpy==2.4.6
+numpy-typing-compat==20251206.2.4
+optype==0.15.0
 packaging==26.3
 pandas==3.1.1
 patsy==1.0.3
@@ -18,6 +20,7 @@ pyreadr==0.5.9
 python-dateutil==4.0.0
 python-utils==4.2.2
 scipy==1.16.3
+scipy-stubs==1.16.3.3
 seaborn==0.13.2
 statsmodels==0.15.0
 typing_extensions==4.16.0

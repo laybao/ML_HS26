@@ -2,8 +2,10 @@ import pandas as pd
 import numpy as np
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
+import matplotlib.pyplot as plt
 from scipy.stats import poisson
 from helpers import load_expeditions, REPORTS
+from patsy import build_design_matrices
 
 OUT = REPORTS / "obj3"
 OUT.mkdir(exist_ok=True)
@@ -133,3 +135,82 @@ print("Pearson chi2 / df:", round(pearson_disp, 2))     # ~1 = fine
 obs0 = (m3["deaths"] == 0).sum()
 exp0 = poisson.pmf(0, m_adj.fittedvalues).sum()
 print("Zeros observed:", obs0, "| expected:", round(exp0))
+# =====================================================================
+# Step 7: Negative binomial model (handles overdispersion)
+#         alpha near 0 means the extra variance is negligible -> Poisson is enough
+# =====================================================================
+nb_disc = smf.negativebinomial(f_adj, data=m3, offset=m3["log_at_risk"]).fit(
+    disp=0, maxiter=200)
+alpha = nb_disc.params["alpha"]
+print("NB alpha:", round(alpha, 3))
+m_nb = smf.glm(f_adj, data=m3, family=sm.families.NegativeBinomial(alpha=alpha),
+               offset=m3["log_at_risk"]).fit(**fit_kw)
+print("AIC Poisson:", round(m_adj.aic, 1), "| AIC NB:", round(nb_disc.aic, 1))
+print(m_nb.wald_test(R, scalar=True))
+cmp = pd.DataFrame({"RR_Poisson": np.exp(m_adj.params),
+                    "RR_NB": np.exp(m_nb.params)}).round(3)
+print(cmp[~cmp.index.str.contains("cr\\(year|peak")])
+# =====================================================================
+# Step 9: Predicted death rate over calendar year, per group
+#         Reference profile: Everest, spring, Nepal side, median team size
+# =====================================================================
+ref = dict(season="Spring", host="Nepal", peak_group="EVER",
+           team_size=m3["team_size"].median())
+grid = pd.DataFrame([(y, g) for g in ["Member", "Hired staff"]
+                     for y in range(1950, 2026)], columns=["year", "group"])
+for k, v in ref.items():
+    grid[k] = v
+# offset log(100) -> predicted deaths per 100 persons
+pred = m_nb.get_prediction(grid, offset=np.log(np.full(len(grid), 100.0))).summary_frame()
+grid[["rate", "lower", "upper"]] = pred[["mean", "mean_ci_lower", "mean_ci_upper"]].values
+grid.to_csv(OUT / "obj3_predicted_rates.csv", index=False)
+print(grid[grid["year"].isin([1960, 1980, 2000, 2020])]
+      [["year", "group", "rate", "lower", "upper"]].round(3))
+
+fig, ax = plt.subplots(figsize=(8, 5))
+for g, col in [("Member", "#1f77b4"), ("Hired staff", "#d62728")]:
+    d = grid[grid["group"] == g]
+    ax.plot(d["year"], d["rate"], color=col, label=g)
+    ax.fill_between(d["year"], d["lower"], d["upper"], color=col, alpha=0.2)
+ax.set_xlabel("Calendar year")
+ax.set_ylabel("Deaths per 100 persons")
+ax.set_title("Adjusted death rate (Everest, spring, Nepal, median team size)")
+ax.legend()
+fig.tight_layout()
+fig.savefig(OUT / "obj3_death_rate_trend.png", dpi=150)
+
+# =====================================================================
+# Step 10: Rate ratios between years and between groups
+#          Contrast of two covariate profiles on the log scale -> RR + 95% CI
+# =====================================================================
+spec = m_nb.model.data.model_spec
+V = m_nb.cov_params().values
+b = m_nb.params.values
+
+
+def rr_contrast(row_a, row_b):
+    Xa = np.asarray(build_design_matrices([spec], row_a)[0])
+    Xb = np.asarray(build_design_matrices([spec], row_b)[0])
+    d = (Xa - Xb).ravel()
+    est = d @ b
+    se = np.sqrt(d @ V @ d)
+    return np.exp([est, est - 1.96 * se, est + 1.96 * se])
+
+
+def profile(year, group):
+    r = pd.DataFrame({"year": [year], "group": [group]})
+    for k, v in ref.items():
+        r[k] = v
+    return r
+
+
+res = []
+for g in ["Member", "Hired staff"]:
+    res.append([f"{g}: 2020 vs 1990", *rr_contrast(profile(2020, g), profile(1990, g))])
+    res.append([f"{g}: 2020 vs 1970", *rr_contrast(profile(2020, g), profile(1970, g))])
+for y in [1970, 1990, 2020]:
+    res.append([f"Hired vs Member in {y}",
+                *rr_contrast(profile(y, "Hired staff"), profile(y, "Member"))])
+res = pd.DataFrame(res, columns=["comparison", "RR", "lower", "upper"]).round(3)
+print(res)
+res.to_csv(OUT / "obj3_rate_ratio_contrasts.csv", index=False)
