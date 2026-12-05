@@ -1,0 +1,8 @@
+comparison,RR,lower,upper
+Member: 2020 vs 1990,0.535,0.395,0.725
+Member: 2020 vs 1970,0.261,0.165,0.411
+Hired staff: 2020 vs 1990,0.378,0.244,0.585
+Hired staff: 2020 vs 1970,0.161,0.076,0.338
+Hired vs Member in 1970,0.915,0.537,1.56
+Hired vs Member in 1990,0.797,0.581,1.094
+Hired vs Member in 2020,0.564,0.406,0.783
