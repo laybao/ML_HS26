@@ -5,6 +5,8 @@ import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from helpers import load_expeditions, REPORTS
+from statsmodels.stats.anova import anova_lm
+from patsy import build_design_matrices
 
 pd.set_option("display.max_columns", None)
 pd.set_option("display.width", 200)
@@ -230,3 +232,127 @@ rob = pd.DataFrame(rows, columns=["model", "n", "year10_pct", "lower", "upper", 
 rob = rob.round({"year10_pct": 1, "lower": 1, "upper": 1, "adj_R2": 3})
 print(rob)
 rob.to_csv(OUT / "obj4_robustness_year_trend.csv", index=False)
+
+# =====================================================================
+# Step 5: Non-linear effects with natural regression splines (4 df)
+#         (statsmodels GAM was numerically unstable for this model)
+# Step 6: Linear model vs spline model (AIC and F-test)
+# =====================================================================
+spline_vars = ["year10", "team_size", "hired10", "age10"]
+
+
+def spline_formula(spline=()):
+    """Same terms as the main model; the variables in `spline` enter as natural splines."""
+    terms = [f'cr({t}, df=4, constraints="center")' if t in spline else t
+             for t in rhs_main]
+    return "log_tts ~ " + " + ".join(terms)
+
+
+# F-tests: linear vs spline, one variable at a time and all four together
+# (ordinary SE; the clustered SE are used for the curves below)
+lin_ols = smf.ols(build_formula(), data=tts_cc).fit()
+comp = []
+for label, sv in [(v, [v]) for v in spline_vars] + [("all four", spline_vars)]:
+    spl_ols = smf.ols(spline_formula(sv), data=tts_cc).fit()
+    a = anova_lm(lin_ols, spl_ols)
+    comp.append([label, round(lin_ols.aic, 1), round(spl_ols.aic, 1),
+                 round(a["F"].iloc[1], 2), a["Pr(>F)"].iloc[1],
+                 round(lin_ols.rsquared_adj, 3), round(spl_ols.rsquared_adj, 3)])
+comp = pd.DataFrame(comp, columns=["spline_for", "AIC_linear", "AIC_spline",
+                                   "F", "p", "adjR2_linear", "adjR2_spline"])
+print(comp)
+comp.to_csv(OUT / "obj4_linear_vs_spline.csv", index=False)
+
+# Spline model with clustered SE, used for the curves
+m_spl = fit_lm(spline_formula(spline_vars), tts_cc)
+
+# Reference expedition: Everest, spring, Nepal, agency "Other", medians elsewhere
+ref4 = {"season": "Spring", "host": "Nepal", "peak_group": "EVER",
+        "agency_group": "Other",
+        "height_km": tts_cc.loc[tts_cc["peak_group"] == "EVER", "height_km"].median(),
+        "year10": tts_cc["year10"].median(),
+        "team_size": tts_cc["team_size"].median(),
+        "hired10": tts_cc["hired10"].median(),
+        "age10": tts_cc["age10"].median(),
+        "female10": tts_cc["female10"].median()}
+
+
+def profile_grid(var, values):
+    g = pd.DataFrame({k: [v] * len(values) for k, v in ref4.items()})
+    g[var] = values
+    return g
+
+
+labels = {"year10": "Calendar year", "team_size": "Team size (persons)",
+          "hired10": "Share of hired staff (%)", "age10": "Mean age (years)"}
+to_x = {"year10": lambda z: 2000 + 10 * z, "team_size": lambda z: z,
+        "hired10": lambda z: 10 * z, "age10": lambda z: 10 * z}
+
+fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+for ax, v in zip(axes.flat, spline_vars):
+    lo_v, hi_v = tts_cc[v].quantile([0.01, 0.99])
+    vals = np.linspace(lo_v, hi_v, 100)
+    g = profile_grid(v, vals)
+    p_spl = m_spl.get_prediction(g).summary_frame()
+    p_lin = m_lm.get_prediction(g).summary_frame()
+    x = to_x[v](vals)
+    ax.plot(x, np.exp(p_spl["mean"]) - 1, color="#1f77b4", label="Spline (4 df)")
+    ax.fill_between(x, np.exp(p_spl["mean_ci_lower"]) - 1,
+                    np.exp(p_spl["mean_ci_upper"]) - 1, color="#1f77b4", alpha=0.2)
+    ax.plot(x, np.exp(p_lin["mean"]) - 1, color="grey", linestyle="--", label="Linear")
+    ax.set_xlabel(labels[v])
+    ax.set_ylabel("Predicted days to summit")
+    ax.legend()
+fig.suptitle("Reference: Everest, spring, Nepal side, agency 'Other', medians elsewhere")
+fig.tight_layout()
+fig.savefig(OUT / "obj4_spline_curves.png", dpi=150)
+
+# =====================================================================
+# Step 7: Central figure - adjusted days to summit over calendar year
+#         (spline model, reference expedition, clustered 95% CI)
+# =====================================================================
+yr_lo = int(np.ceil(2000 + 10 * tts_cc["year10"].quantile(0.01)))
+years = np.arange(yr_lo, 2026)
+g = profile_grid("year10", (years - 2000) / 10)
+p = m_spl.get_prediction(g).summary_frame()
+year_curve = pd.DataFrame({"year": years,
+                           "days": np.exp(p["mean"]) - 1,
+                           "lower": np.exp(p["mean_ci_lower"]) - 1,
+                           "upper": np.exp(p["mean_ci_upper"]) - 1}).round(1)
+year_curve.to_csv(OUT / "obj4_adjusted_days_by_year.csv", index=False)
+print(year_curve[year_curve["year"].isin([1970, 1980, 1990, 2000, 2010, 2020])])
+
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(year_curve["year"], year_curve["days"], color="#1f77b4", label="Spline model")
+ax.fill_between(year_curve["year"], year_curve["lower"], year_curve["upper"],
+                color="#1f77b4", alpha=0.2, label="95% CI")
+p_lin = m_lm.get_prediction(g).summary_frame()
+ax.plot(years, np.exp(p_lin["mean"]) - 1, color="grey", linestyle="--",
+        label="Linear model")
+ax.set_xlabel("Calendar year")
+ax.set_ylabel("Predicted days from base camp to summit")
+ax.set_title("Adjusted time to summit (Everest, spring, Nepal side, median team)")
+ax.legend()
+fig.tight_layout()
+fig.savefig(OUT / "obj4_adjusted_days_by_year.png", dpi=150)
+
+# Percent difference in time to summit between selected years, with 95% CI
+spec4 = m_spl.model.data.model_spec
+V4 = m_spl.cov_params().values
+b4 = m_spl.params.values
+
+
+def year_change(y_a, y_b):
+    Xa = np.asarray(build_design_matrices([spec4], profile_grid("year10", [(y_a - 2000) / 10]))[0])
+    Xb = np.asarray(build_design_matrices([spec4], profile_grid("year10", [(y_b - 2000) / 10]))[0])
+    d = (Xa - Xb).ravel()
+    est = d @ b4
+    se = np.sqrt(d @ V4 @ d)
+    return 100 * (np.exp([est, est - 1.96 * se, est + 1.96 * se]) - 1)
+
+
+pairs = [(1990, 1970), (2010, 1990), (2020, 2010), (2020, 1990), (2020, 1970)]
+chg = pd.DataFrame([[f"{a} vs {b}", *year_change(a, b)] for a, b in pairs],
+                   columns=["comparison", "pct_change", "lower", "upper"]).round(1)
+print(chg)
+chg.to_csv(OUT / "obj4_year_contrasts.csv", index=False)
