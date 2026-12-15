@@ -36,6 +36,7 @@ The full study design, hypothesis and analysis plan are described in the [study 
 | `README.md` | This file: project description, data source, contents and contributions |
 | `ML_Group Project.Rproj` | R project file; open it so that all paths resolve with `here()` |
 | `documents/himalayan_project_protocol.md` | Study protocol: background, objectives, hypothesis, data source, methods, analysis plan and limitations (`.html` version alongside) |
+| `documents/CHANGELOG.md` | Change log: changes to the data cleaning and analysis data sets after the protocol, with links to the pull requests |
 | `Raw data/Himalayan Database/` | The Himalayan Database application and its data tables (`HIMDATA/`), as downloaded and never edited |
 | `Raw data/Himalayan Database Guide.pdf` | Documentation of the database, including the meaning of coded fields |
 | `Scripts/data_clean.R` | Reads the raw DBF files, decodes, checks and links them, applies the inclusion and exclusion criteria, makes the training/validation split and the cross-validation folds, groups rare categories and writes the analysis data sets. Fits no models |
@@ -53,10 +54,10 @@ Two analysis data sets are built (protocol Section 3.2).
 
 The expedition-level data set holds both expedition-level objectives:
 
-- **Objective 3:** keep expeditions with `obj3 == TRUE` (11,820) and reshape the columns `deaths_member`, `at_risk_member`, `deaths_hired` and `at_risk_hired` to two rows per expedition (members and hired staff). The code for this is in the comments at the end of `data_clean.R`.
-- **Objective 4:** keep expeditions with `obj4 == TRUE` (5,557); the outcome is `time_to_summit` in days.
+- **Objective 3:** keep expeditions with `obj3 == TRUE` (11,821) and reshape the columns `deaths_member`, `at_risk_member`, `deaths_hired` and `at_risk_hired` to two rows per expedition (members and hired staff). The code for this is in the comments at the end of `data_clean.R`. Where the recorded deaths exceed the recorded number of people, `at_risk_*` is raised to the largest of the recorded count, the number of climber records and the number of deaths; these expeditions are flagged with `at_risk_corrected`.
+- **Objective 4:** keep expeditions with `obj4 == TRUE` (5,555); the outcome is `time_to_summit` in days. Base camp dates more than 100 days before the summit and outside the expedition's season are treated as recording errors and set to missing; these expeditions are flagged with `bc_date_error`.
 
-Some variables are known only during or after the summit attempt (summit, death, injury, dates, reason for ending the expedition). They are kept for outcomes and descriptive tables but must **never be used as predictors** (protocol Section 4.4). They are listed in `leakage_vars` in `data_clean.R`. The variables in `check_vars` (recorded oxygen use, base camp only) describe what happened rather than what was planned, and should be discussed with the team before use.
+Some variables are known only during or after the summit attempt (summit, death, injury, dates, reason for ending the expedition). They are kept for outcomes and descriptive tables but must **never be used as predictors** (protocol Section 4.4). They are listed in `leakage_vars` in `data_clean.R`, together with the data-quality flags `bc_date_error` and `at_risk_corrected`. The variables in `check_vars` (recorded oxygen use, base camp only) describe what happened rather than what was planned, and should be discussed with the team before use.
 
 Complete-case selection is not done in the cleaning script, because it depends on the predictors each model uses. It is done when each model is fitted.
 
@@ -66,7 +67,7 @@ Complete-case selection is not done in the cleaning script, because it depends o
 |---|---|
 | `flow_of_records.csv` | Number of records kept and removed at each step, for each data set and objective |
 | `missing_report.csv` | Proportion of missing values for every variable in both data sets |
-| `grouping_rules.csv` | Category levels kept for nationality, expedition nationality, peak and agency (rules set on the training set; all other levels are grouped as "Other") |
+| `grouping_rules.csv` | Category levels kept for nationality, expedition nationality, peak and agency (rules set on the training set; all other levels are grouped as "Other"). For agency, a blank field, "None" and its variants, and "Unknown" are first merged into one level, "None recorded" |
 
 ## Workflow
 
@@ -76,6 +77,10 @@ Complete-case selection is not done in the cleaning script, because it depends o
 4. Save results, figures and write-ups in `Reports/`.
 
 The random seed is fixed (`set.seed(3535)`), so the training/validation split and the cross-validation folds are the same for everyone in the team.
+
+## Change log
+
+Changes made after the protocol, such as data-cleaning decisions agreed in code reviews, are recorded in the [change log](documents/CHANGELOG.md).
 
 ## Authors
 
