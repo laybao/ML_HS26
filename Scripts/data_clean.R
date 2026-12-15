@@ -202,7 +202,6 @@ peaks_cln <- peaks_cln %>%
   )
 
 # expedition data check:
-# - 
 exped_cln <- exped_cln %>%
   mutate(
     across(c(totmembers, smtmembers, mdeaths, tothired, smthired, hdeaths),
@@ -214,6 +213,21 @@ exped_cln <- exped_cln %>%
     smtdate  = plausible_date(smtdate, year),
     termdate = plausible_date(termdate, year)
   )
+
+# Base camp date error: more than 100 days before summit
+# AND not in the season or the month before it -> set to missing
+season_start <- c(Spring = 3, Summer = 6, Autumn = 9, Winter = 12)
+exped_cln <- exped_cln %>%
+  mutate(bc_month_offset = (as.integer(format(bcdate, "%m")) -
+                              unname(season_start[as.character(season)])) %% 12,
+         bc_date_error = coalesce(as.numeric(smtdate - bcdate) > 100 &
+                                    !(bc_month_offset %in% c(11, 0, 1, 2)), 
+                                  FALSE),
+         bcdate = if_else(bc_date_error, as.Date(NA), bcdate)
+         ) %>%
+  select(-bc_month_offset)
+
+exped_cln$expid_year[exped_cln$bc_date_error] 
 
 # ==== Analysis data ====
 # Expeditions: link to peak data
@@ -344,11 +358,18 @@ group_other <- function(x, keep) {
          levels = c(keep, "Other"))
 }
 
+# Blank, "None" (and variants) and "Unknown" all mean no agency recorded
+clean_agency <- function(x) {
+  if_else(is.na(x) | str_detect(x, regex("^(none|probably none|unknown)",
+                                         ignore_case = TRUE)),
+          "None recorded", x)
+}
+
 # No agency recorded is a real category (common before commercial climbing)
 keep_nationality <- keep_levels(train_climbers$nationality_raw, 500)  # climbers
 keep_nation      <- keep_levels(train_exped$nation, 50)               # expeditions
 keep_peak        <- keep_levels(train_exped$peakid, 50)               # expeditions
-keep_agency      <- keep_levels(coalesce(train_exped$agency, "None recorded"), 50)
+keep_agency      <- keep_levels(clean_agency(train_exped$agency), 50)
 
 grouping_rules <- bind_rows(
   tibble(variable = "nationality", kept_level = keep_nationality),
@@ -361,7 +382,7 @@ add_groups <- function(df) {
   df %>%
     mutate(exp_nation   = group_other(nation, keep_nation),
            peak_group   = group_other(peakid, keep_peak),
-           agency_group = group_other(coalesce(agency, "None recorded"),
+           agency_group = group_other(clean_agency(agency),
                                       keep_agency))
 }
 
@@ -401,10 +422,20 @@ expeditions <- exped_cln %>%
     decade = floor(year / 10) * 10,
     
     # -- Objective 3: deaths and people at risk, per group (protocol 4.3) --
+    # Deaths can't exceed people at risk; if they do, the count is too low:
+    # use the largest of recorded count, climber records and deaths (flagged)
     deaths_member  = mdeaths,
-    at_risk_member = totmembers,
+    at_risk_member = if_else(coalesce(mdeaths, 0) > totmembers,
+                             pmax(totmembers, n_members_records, mdeaths, 
+                                  na.rm = TRUE),
+                             totmembers),
     deaths_hired   = hdeaths,
-    at_risk_hired  = tothired,
+    at_risk_hired  = if_else(coalesce(hdeaths, 0) > tothired,
+                             pmax(tothired, n_hired_records, hdeaths, 
+                                  na.rm = TRUE),
+                             tothired),
+    at_risk_corrected = coalesce(at_risk_member != totmembers, FALSE) |
+      coalesce(at_risk_hired  != tothired,  FALSE),
     
     # -- Objective 4: days from base camp arrival to first main summit --
     main_summit = termreason_code %in% 1,
@@ -414,7 +445,7 @@ expeditions <- exped_cln %>%
     
     # -- Inclusion flags (protocol 4.2) --
     # Obj 3: at least one recorded member or hired staff
-    obj3 = coalesce(totmembers, 0) + coalesce(tothired, 0) > 0,
+    obj3 = coalesce(at_risk_member, 0) + coalesce(at_risk_hired, 0) > 0,
     # Obj 4: main summit reached, both dates recorded, summit not before BC
     obj4 = main_summit & !is.na(time_to_summit)
   )
@@ -463,7 +494,8 @@ leakage_vars <- c("msuccess", "mclaimed", "mdisputed", "msolo", "mperhighpt",
                   "smtmembers", "smthired", "mdeaths", "hdeaths",
                   "smtdays", "termreason", "termreason_code", "main_summit",
                   "bcdate", "smtdate", "smttime", "termdate", "time_to_summit",
-                  "days_raw", "deaths_member", "deaths_hired", "obj3", "obj4")
+                  "days_raw", "deaths_member", "deaths_hired", "obj3", "obj4",
+                  "bc_date_error", "at_risk_corrected")
 # Check with the team before using: these record actual oxygen use, not
 # planned use (a climber who turned back early may not have used oxygen).
 check_vars <- c("mo2used", "mo2none", "mo2climb", "mo2sleep",
@@ -491,6 +523,7 @@ for (nm in c("climbers", "expeditions")) {
             row.names = FALSE, na = "", fileEncoding = "UTF-8")
 }
 write.csv(flow, file.path(out_dir, "flow_of_records.csv"), row.names = FALSE)
-write.csv(missing_report, file.path(out_dir, "missing_report.csv"), row.names = FALSE)
+write.csv(missing_report, file.path(out_dir, "missing_report.csv"), 
+          row.names = FALSE)
 write.csv(grouping_rules, file.path(out_dir, "grouping_rules.csv"),
           row.names = FALSE, fileEncoding = "UTF-8")
