@@ -1,0 +1,25 @@
+,RR,lower,upper,p
+Intercept,0.018,0.014,0.023,0.0
+C(group)[T.Hired staff],0.747,0.607,0.919,0.006
+C(season)[T.Summer],0.23,0.058,0.914,0.037
+C(season)[T.Autumn],1.109,0.885,1.391,0.37
+C(season)[T.Winter],1.125,0.755,1.676,0.563
+C(host)[T.China],0.706,0.521,0.956,0.024
+C(host)[T.India],1.078,0.483,2.406,0.855
+"C(peak_group, Treatment('EVER'))[T.AMAD]",0.205,0.127,0.328,0.0
+"C(peak_group, Treatment('EVER'))[T.CHOY]",0.459,0.299,0.706,0.0
+"C(peak_group, Treatment('EVER'))[T.MANA]",0.861,0.525,1.412,0.553
+"C(peak_group, Treatment('EVER'))[T.LHOT]",0.441,0.291,0.67,0.0
+"C(peak_group, Treatment('EVER'))[T.DHA1]",1.482,1.015,2.164,0.042
+"C(peak_group, Treatment('EVER'))[T.MAKA]",0.949,0.616,1.461,0.81
+"C(peak_group, Treatment('EVER'))[T.BARU]",0.279,0.141,0.553,0.0
+"C(peak_group, Treatment('EVER'))[T.PUMO]",1.094,0.653,1.833,0.733
+"C(peak_group, Treatment('EVER'))[T.ANN1]",1.724,1.176,2.528,0.005
+"C(peak_group, Treatment('EVER'))[T.HIML]",0.211,0.081,0.551,0.001
+"C(peak_group, Treatment('EVER'))[T.KANG]",1.513,0.992,2.309,0.055
+"C(peak_group, Treatment('EVER'))[T.PUTH]",0.186,0.027,1.265,0.086
+"C(peak_group, Treatment('EVER'))[T.ANN4]",0.146,0.033,0.64,0.011
+"C(peak_group, Treatment('EVER'))[T.TILI]",0.576,0.248,1.34,0.2
+"C(peak_group, Treatment('EVER'))[T.TUKU]",0.173,0.045,0.656,0.01
+"C(peak_group, Treatment('EVER'))[T.Other]",0.719,0.495,1.045,0.084
+team_size,0.985,0.978,0.992,0.0
