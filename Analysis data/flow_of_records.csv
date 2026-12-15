@@ -8,8 +8,8 @@
 "climbers","Linked to an included expedition (study population)",94999,0
 "climbers","Obj 1-2: summit outcome recorded (analysis data)",94871,128
 "obj3","Expeditions in the study population",11854,0
-"obj3","Obj 3: at least one recorded member or hired staff",11820,34
+"obj3","Obj 3: at least one recorded member or hired staff",11821,33
 "obj4","Expeditions in the study population",11854,0
 "obj4","Obj 4: main summit reached",6671,5183
-"obj4","Obj 4: base camp and summit dates recorded",5557,1114
-"obj4","Obj 4: summit date not before base camp arrival",5557,0
+"obj4","Obj 4: base camp and summit dates recorded",5555,1116
+"obj4","Obj 4: summit date not before base camp arrival",5555,0
