@@ -43,11 +43,6 @@ Changes to the data cleaning and the analysis data sets made after the study pro
 - **Objective 4 (time to summit):**
   - Remove `MAX_DAYS` from `obj4_time_to_summit.py`, because the date errors now drop out through the cleaning script.
   - Check EVER18151, which records 0 days to the summit of Everest.
-  - Fit the generalised additive model as specified in the protocol (penalised splines, REML), for example with `mgcv::gam` in R, or report the natural splines as a protocol deviation.
+  - Fit the generalised additive model as specified in the protocol (penalised splines, REML), for example with `mgcv::gam` in R.
   - Add `yrs_since_first` to the model, or state why it is left out.
 - **Objectives 3 and 4:** the multiple-imputation sensitivity analysis (protocol 5.8, point 1) is still open.
-
-### Protocol deviations to report
-
-- **Start year 1950 (Objectives 2–4).** The protocol defines the study period as 1905–2025, with a sensitivity analysis from 1970 onwards. The main models start in 1950 because there are only 63 expeditions before 1950 in Objective 3 and 11 in Objective 4, and the spline is unstable at the edge.
-- **Base camp date rule and at-risk correction.** Both are data-quality decisions made after the protocol, and they should be described in the methods of the report.
