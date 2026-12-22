@@ -1,6 +1,67 @@
 # Change log
 
-Changes to the data cleaning and the analysis data sets made after the study protocol (version 1.0, 10 November 2026). Each entry links to the pull request that made the change. Newest entries come first.
+Changes to the data cleaning, the analysis data sets and the study protocol made after protocol version 1.0 (10 November 2026). Each entry links to the pull request that made the change. Newest entries come first.
+
+---
+
+## 2026-12-22 — Study period from 1950, members only for Objectives 1–2, and protocol version 1.1
+
+**Pull request:** [#4](https://github.com/laybao/ML_HS26/pull/4)
+
+### What changed
+
+**Data cleaning (`Scripts/data_clean.R`)**
+
+1. **Study period 1950–2025.** Expeditions before 1950 are excluded from all objectives (`filter(year >= 1950, year <= 2025)`). There are only 66 of them, and their records are less complete.
+2. **Hired staff excluded from the climber data (Objectives 1 and 2).** `climbers` now holds expedition members only (`filter(!hired)`). The registry records hired staff mainly when they summited, died or were otherwise noted, so their recorded summit rate (73%, against 34% for members) is not representative. Hired staff remain in Objectives 3 and 4 through the expedition-level counts, which are still built from all climber records.
+   - `role` now has two levels: Member and Leader. `climber_type` is constant and must not be used.
+3. **New split.** The training/validation split and the cross-validation folds are drawn from the expeditions in `climbers`, so every `set` and `fold` value has changed. The grouping rules (nationality, expedition nationality, peak, agency) were rebuilt from the new training set.
+
+| | Before | After |
+|---|---|---|
+| Expeditions in the study population | 11,854 | 11,788 |
+| Climber records, Objectives 1–2 | 94,871 | 72,566 |
+| Objective 3 expeditions (`obj3`) | 11,821 | 11,758 |
+| Objective 4 expeditions (`obj4`) | 5,555 | 5,544 |
+
+**Protocol (version 1.1, `documents/himalayan_project_protocol.md`)**
+
+4. **Logistic regression:** LASSO/elastic net is replaced by the method taught in the course: a full `glm(..., family = "binomial")`, then backward elimination with `drop1(test = "Chisq")` (remove the predictor with the largest p-value while p ≥ 0.05). The reduced model is kept if its cross-validated AUC is within 0.01 of the full model's (protocol 5.4.2).
+5. **Candidate predictors (Table 1, protocol 4.4):** one table listing each candidate, its variable name and the objectives it is suggested for. Each analyst may add or remove candidates for their objective, but must write down the final set and the reasons **before** fitting the outcome models. Not suggested: organising agency, peak (`peak_group`), number of hired staff together with team size, oxygen use (actual, not planned use), and route (sensitivity analysis only). Peak height enters per 1,000 m.
+6. **Objective 1 simplified:** all four models use the same climbers (complete cases on the chosen predictors) and the same folds. No Platt scaling (the SVM's decision scores are used for AUC). One table of the four AUCs with 95% CIs replaces the Holm-adjusted pairwise tests. Decision curve analysis is removed.
+7. **Objective 2:** groups are age and sex only (no member vs hired staff comparison).
+8. **Sensitivity analyses:** the hired-staff analysis is removed; a route analysis is added for Objectives 1 and 4 (protocol 5.8).
+
+### What each objective needs to adapt
+
+**Everyone**
+- Pull this branch and rerun `Scripts/data_clean.R` (or use the `.rds` files in this PR). Do not reuse any `set`, `fold` or grouping levels from earlier runs.
+- Read protocol 4.4 (Table 1) and write down your final predictor set, with reasons, before fitting your outcome models.
+
+**Objective 1 (prediction)**
+- Use `climbers.rds` with the new `set` and `fold` columns.
+- Remove climbers with missing values in the chosen predictors once, after loading, so that all four models use the same rows. Report the number removed in each set.
+- GLM: fit the full model, then backward elimination with `drop1(test = "Chisq")` (protocol 5.4.2).
+- Enter peak height as `heightm / 1000`.
+- Report one AUC table (with DeLong 95% CIs) for the four models; no Platt scaling, pairwise Holm tests or decision curves.
+
+**Objective 2 (trends in summit success)**
+- Use `climbers.rds` (members only, from 1950).
+- Fit group-specific trends by age group and by sex only.
+- Adjust for the Objective 2 candidates in Table 1.
+
+**Objective 3 (mortality)**
+- Rerun `Scripts/obj3_mortality.py` with the new `expeditions.rds`. The script's own `year >= 1950` filter is now redundant (harmless; can be removed).
+- `peak_group` is no longer a suggested candidate. Either replace it with `heightm / 1000`, or keep it and give the reason in the script and report.
+- Members vs hired staff is unchanged; check that the expedition count is 11,758.
+- Regenerate all files in `Reports/obj3/`.
+- The open items from the 2026-12-15 entry still apply (Poisson used consistently, Cameron–Trivedi test, quasi-Poisson and zero-inflation checks, comparison with Objective 2).
+
+**Objective 4 (time to summit)**
+- Rerun `Scripts/obj4_time_to_summit.py`; the 11 pre-1950 expeditions drop out (5,555 → 5,544).
+- `peak_group` and `agency_group` are no longer suggested candidates. Either drop them (the model already has `height_km`), or keep them and give the reason. Note that `peak_group` and `height_km` overlap.
+- Keep route (`stdrte`, `comrte`) in the sensitivity analysis only, as now.
+- Regenerate all files in `Reports/obj4/`.
 
 ---
 

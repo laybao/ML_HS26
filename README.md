@@ -1,6 +1,6 @@
 # ML_HS26 — Reaching the Summit and Returning Alive
 
-**Prediction and temporal trends of summit success and mortality on Nepal Himalaya expeditions, 1905–2025**
+**Prediction and temporal trends of summit success and mortality on Nepal Himalaya expeditions, 1950–2025**
 
 Machine learning course project, autumn semester 2026 (HS26).
 
@@ -10,17 +10,18 @@ Since 1905, tens of thousands of climbers have attempted the peaks of the Nepal 
 
 This project uses the Himalayan Database to study whether summit success can be predicted, how it has changed over time, and whether it has come at the price of more deaths. The study has four objectives:
 
-1. **Prediction of summit success (primary):** develop and validate a prediction model for summit success, and compare models of increasing flexibility (logistic regression, generalised additive model, support vector machine and neural network). The model is considered to have good predictive ability if its AUC on the validation set is greater than 0.80.
-2. **Trends in summit success:** describe how the probability of summit success has changed over calendar time, and whether the trend differs by age, sex and role, using a generalised additive model.
+1. **Prediction of summit success (primary):** develop and validate a prediction model for summit success in expedition members (hired staff excluded), and compare models of increasing flexibility (logistic regression, generalised additive model, support vector machine and neural network). The model is considered to have good predictive ability if its AUC on the validation set is greater than 0.80.
+2. **Trends in summit success:** describe how the probability of summit success has changed over calendar time, and whether the trend differs by age and sex among expedition members, using a generalised additive model.
 3. **Trends in mortality:** describe how the death rate has changed over calendar time, separately for expedition members and hired staff, and compare it with the trend in summit success, using a Poisson generalised linear model.
 4. **Time to summit:** identify the factors associated with the number of days from arrival at base camp to the summit, using a linear model and a generalised additive model.
 
-The full study design, hypothesis and analysis plan are described in the [study protocol](documents/himalayan_project_protocol.md) (version 1.0, 10 November 2026; also available as [HTML](documents/himalayan_project_protocol.html)).
+The full study design, hypothesis and analysis plan are described in the [study protocol](documents/himalayan_project_protocol.md) (version 1.1, 22 December 2026; also available as [HTML](documents/himalayan_project_protocol.html)). Changes since version 1.0 are listed in the [change log](documents/CHANGELOG.md).
 
 ## Data source
 
 - **The Himalayan Database:** the expedition archives of Elizabeth Hawley, maintained by a non-profit organisation and freely available at <https://himalayandatabase.com/downloads.html>.
 - **Version used:** the release covering expeditions from 1905 to the Autumn–Winter season of 2025 (application version 2.75).
+- **Study period:** expeditions from 1950 to the Autumn–Winter season of 2025. The 66 expeditions before 1950 are excluded.
 - **Format:** the database is distributed as a Windows application. Its data tables are stored as dBASE (.DBF) files, which are read directly with R or Python using the Windows-1252 encoding. Coded fields are decoded using the *Himalayan Database Guide* supplied with the database.
 
 | Raw table | File | Records |
@@ -37,6 +38,7 @@ The full study design, hypothesis and analysis plan are described in the [study 
 | `ML_Group Project.Rproj` | R project file; open it so that all paths resolve with `here()` |
 | `documents/himalayan_project_protocol.md` | Study protocol: background, objectives, hypothesis, data source, methods, analysis plan and limitations (`.html` version alongside) |
 | `documents/CHANGELOG.md` | Change log: changes to the data cleaning and analysis data sets after the protocol, with links to the pull requests |
+| `documents/analysis_data_dictionary.xlsx` | Variable dictionary for both analysis data sets: label, type, source, role (outcome, predictor, leakage, ...), coding, missing values |
 | `Raw data/Himalayan Database/` | The Himalayan Database application and its data tables (`HIMDATA/`), as downloaded and never edited |
 | `Raw data/Himalayan Database Guide.pdf` | Documentation of the database, including the meaning of coded fields |
 | `Scripts/data_clean.R` | Reads the raw DBF files, decodes, checks and links them, applies the inclusion and exclusion criteria, makes the training/validation split and the cross-validation folds, groups rare categories and writes the analysis data sets. Fits no models |
@@ -49,13 +51,13 @@ Two analysis data sets are built (protocol Section 3.2).
 
 | Data set | Unit | Records | Used for |
 |---|---|---|---|
-| `climbers.rds` | Climber level: one row per climber per expedition, with expedition and peak attributes attached, the training/validation set (`set`) and the cross-validation fold (`fold`) | 94,871 | Objectives 1 and 2 |
-| `expeditions.rds` | Expedition level: one row per expedition, with peak attributes attached and climber characteristics summarised within the expedition | 11,854 | Objectives 3 and 4 |
+| `climbers.rds` | Climber level: one row per expedition member (hired staff excluded) per expedition, with expedition and peak attributes attached, the training/validation set (`set`) and the cross-validation fold (`fold`) | 72,566 | Objectives 1 and 2 |
+| `expeditions.rds` | Expedition level: one row per expedition, with peak attributes attached and climber characteristics summarised within the expedition | 11,788 | Objectives 3 and 4 |
 
 The expedition-level data set holds both expedition-level objectives:
 
-- **Objective 3:** keep expeditions with `obj3 == TRUE` (11,821) and reshape the columns `deaths_member`, `at_risk_member`, `deaths_hired` and `at_risk_hired` to two rows per expedition (members and hired staff). The code for this is in the comments at the end of `data_clean.R`. Where the recorded deaths exceed the recorded number of people, `at_risk_*` is raised to the largest of the recorded count, the number of climber records and the number of deaths; these expeditions are flagged with `at_risk_corrected`.
-- **Objective 4:** keep expeditions with `obj4 == TRUE` (5,555); the outcome is `time_to_summit` in days. Base camp dates more than 100 days before the summit and outside the expedition's season are treated as recording errors and set to missing; these expeditions are flagged with `bc_date_error`.
+- **Objective 3:** keep expeditions with `obj3 == TRUE` (11,758) and reshape the columns `deaths_member`, `at_risk_member`, `deaths_hired` and `at_risk_hired` to two rows per expedition (members and hired staff). The code for this is in the comments at the end of `data_clean.R`. Where the recorded deaths exceed the recorded number of people, `at_risk_*` is raised to the largest of the recorded count, the number of climber records and the number of deaths; these expeditions are flagged with `at_risk_corrected`.
+- **Objective 4:** keep expeditions with `obj4 == TRUE` (5,544); the outcome is `time_to_summit` in days. Base camp dates more than 100 days before the summit and outside the expedition's season are treated as recording errors and set to missing; these expeditions are flagged with `bc_date_error`.
 
 Some variables are known only during or after the summit attempt (summit, death, injury, dates, reason for ending the expedition). They are kept for outcomes and descriptive tables but must **never be used as predictors** (protocol Section 4.4). They are listed in `leakage_vars` in `data_clean.R`, together with the data-quality flags `bc_date_error` and `at_risk_corrected`. The variables in `check_vars` (recorded oxygen use, base camp only) describe what happened rather than what was planned, and should be discussed with the team before use.
 

@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .ipynb_checkpoints/
+
+# Office lock files
+~$*
