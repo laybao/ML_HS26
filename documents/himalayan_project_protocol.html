@@ -352,15 +352,16 @@ display: none;
 </div>
 
 
-<div id="prediction-and-temporal-trends-of-summit-success-and-mortality-on-nepal-himalaya-expeditions-19052025.-a-retrospective-study-protocol" class="section level1">
+<div id="prediction-and-temporal-trends-of-summit-success-and-mortality-on-nepal-himalaya-expeditions-19502025.-a-retrospective-study-protocol" class="section level1">
 <h1>Prediction and Temporal Trends of Summit Success and Mortality on
-Nepal Himalaya Expeditions, 1905–2025. A Retrospective Study
+Nepal Himalaya Expeditions, 1950–2025. A Retrospective Study
 Protocol</h1>
 <div id="hslu-applied-machine-learning-and-predictive-modeling-1-fall-2026" class="section level4">
 <h4><em>HSLU Applied Machine Learning and Predictive Modeling 1, Fall
 2026</em></h4>
-<p><strong>Protocol version:</strong> 1.0</p>
-<p><strong>Date:</strong> 10 November 2026</p>
+<p><strong>Protocol version:</strong> 1.1</p>
+<p><strong>Date:</strong> 22 December 2026 (version 1.0: 10 November
+2026; changes are listed in the change log)</p>
 <p><strong>Authors:</strong> Hsiang-Chi Wang, Michael Engel, Leonie
 Mueller</p>
 <hr />
@@ -413,17 +414,18 @@ climber, the registry records their characteristics, the expedition they
 joined, the peak attempted and the outcome of the expedition, including
 summit success and death. This study uses the most recent release of the
 registry, covering expeditions from 1905 to the Autumn–Winter season of
-2025. The study population consists of all climbers recorded as members
-of an expedition to a peak in the Nepal Himalaya during this period,
-including hired expedition staff, and the expeditions they belonged to.
-In this analysis, we will use the Himalayan Database to: 1) build and
-validate a prediction model for summit success in climbers on Himalayan
-expeditions; 2) describe how the probability of summit success has
-changed over time and whether the change differs between groups of
-climbers; 3) describe how the death rate on expeditions has changed over
-time, and compare it with the trend in summit success; and 4) identify
-the factors associated with the time expeditions take to reach the
-summit.</p>
+2025. The study population consists of the expeditions to peaks in the
+Nepal Himalaya from 1950 to the Autumn–Winter season of 2025 and the
+climbers recorded on them. Analyses of individual climbers (Objectives 1
+and 2) include expedition members only; hired staff are included through
+the expedition-level counts (Objectives 3 and 4). In this analysis, we
+will use the Himalayan Database to: 1) build and validate a prediction
+model for summit success in expedition members on Himalayan expeditions;
+2) describe how the probability of summit success has changed over time
+and whether the change differs between groups of climbers; 3) describe
+how the death rate on expeditions has changed over time, and compare it
+with the trend in summit success; and 4) identify the factors associated
+with the time expeditions take to reach the summit.</p>
 </div>
 <div id="objectives" class="section level3">
 <h3>1.3 Objectives</h3>
@@ -437,16 +439,17 @@ summit.</p>
 <p><strong>Primary objective</strong></p>
 <ol style="list-style-type: decimal">
 <li>To develop and validate a prediction model for summit success in
-climbers on Nepal Himalaya expeditions, and to compare the predictive
-performance of models of increasing flexibility: a generalised linear
-model with binomial family (logistic regression), a generalised additive
-model, a support vector machine and a neural network.</li>
+expedition members (excluding hired staff) on Nepal Himalaya
+expeditions, and to compare the predictive performance of models using a
+generalised linear model with binomial family (logistic regression), a
+generalised additive model, a support vector machine and a neural
+network.</li>
 </ol>
 <p><strong>Secondary objectives</strong></p>
 <ol start="2" style="list-style-type: decimal">
 <li>To describe how the probability of summit success has changed over
 calendar time, and to assess whether the trend differs between groups of
-climbers, using a generalised additive model.</li>
+expedition members, using a generalised additive model.</li>
 <li>To describe how the death rate on expeditions has changed over
 calendar time, separately for expedition members and hired staff, and to
 compare it with the trend in summit success, using a generalised linear
@@ -518,14 +521,14 @@ before analysis.</p>
 <tbody>
 <tr class="odd">
 <td>Climber</td>
-<td>92,800</td>
+<td>94,999</td>
 <td>Demographic characteristics, role, use of supplemental oxygen,
 outcome (summit, injury, death) and maximum altitude reached for each
 climber on each expedition</td>
 </tr>
 <tr class="even">
 <td>Expedition</td>
-<td>11,700</td>
+<td>11,854</td>
 <td>Peak, year, season, key dates (arrival at base camp, summit, end of
 expedition), team size, number of hired staff, number of deaths among
 members and hired staff, reason for ending the expedition, organising
@@ -533,7 +536,7 @@ agency</td>
 </tr>
 <tr class="odd">
 <td>Peak</td>
-<td>Several hundred</td>
+<td>503</td>
 <td>Height, climbing status, and year and nationality of the first
 ascent</td>
 </tr>
@@ -544,8 +547,8 @@ exact number of records is reported after data extraction. Two analysis
 data sets are built:</p>
 <ul>
 <li><strong>Climber-level data set (Objectives 1 and 2):</strong> one
-record per climber per expedition, with expedition-level and peak-level
-attributes attached to each record.</li>
+record per expedition member (hired staff excluded) per expedition, with
+expedition-level and peak-level attributes attached to each record.</li>
 <li><strong>Expedition-level data set (Objectives 3 and 4):</strong> one
 record per expedition, with peak-level attributes attached and
 climber-level characteristics summarised within the expedition.</li>
@@ -574,82 +577,226 @@ modelling <a href="#ref-9">[9]</a>.</p>
 </div>
 <div id="study-population" class="section level3">
 <h3>4.2 Study Population</h3>
-<p><strong>Inclusion criteria</strong> - Climbers recorded as members of
-an expedition to a peak in the Nepal Himalaya between 1905 and the
-Autumn–Winter season of 2025, including hired expedition staff, and the
-expeditions they belonged to.</p>
-<p><strong>Exclusion criteria</strong> - Objectives 1 and 2: climber
-records with a missing summit outcome. - Objective 3: expeditions with
-no recorded members or hired staff. - Objective 4: expeditions on which
-no climber reached the main summit, and expeditions with a missing date
-of arrival at base camp or a missing summit date. - For each model,
-records with missing values in any predictor that model requires
-(complete-case analysis; see Section 4.5).</p>
+<p><strong>Inclusion criteria</strong></p>
+<ul>
+<li>Expeditions to a peak in the Nepal Himalaya from 1950 to the
+Autumn–Winter season of 2025, and the climbers recorded on them. Before
+1950 there are very few expeditions (66), and their records are less
+complete.</li>
+<li>Objectives 1 and 2: expedition members only. Hired staff are
+included in Objectives 3 and 4 through the expedition-level counts
+(number of hired staff and their deaths).</li>
+</ul>
+<p><strong>Exclusion criteria</strong></p>
+<ul>
+<li>Objectives 1 and 2: climber records with a missing summit
+outcome.</li>
+<li>Objectives 1 and 2: hired staff. The registry records hired staff
+mainly when they reached the summit, died or were otherwise noted, so
+their recorded summit outcomes are not representative of all hired
+staff.</li>
+<li>Objective 3: expeditions with no recorded members or hired
+staff.</li>
+<li>Objective 4: expeditions on which no climber reached the main
+summit, and expeditions with a missing date of arrival at base camp or a
+missing summit date.</li>
+<li>Objective 1: climber records with a missing value in any predictor
+in the final Objective 1 set (Section 4.4), so that all four models are
+developed and validated on the same climbers (complete-case analysis;
+see Section 4.5).</li>
+<li>Objectives 2–4: for each model, records with missing values in any
+predictor that model requires (complete-case analysis; see Section
+4.5).</li>
+</ul>
 </div>
 <div id="outcome-measures" class="section level3">
 <h3>4.3 Outcome Measures</h3>
-<p><strong>Primary outcome (Objectives 1 and 2)</strong> - <em>Summit
-success</em>: a binary indicator of whether the climber reached the main
-summit of the target peak.</p>
-<p><strong>Secondary outcome (Objective 3)</strong> - <em>Number of
-deaths</em>: the number of people who died on an expedition, counted
-separately for expedition members and for hired staff. The number of
-members and the number of hired staff on the expedition are used as the
-exposure (offset), so the model describes the death rate per person.</p>
-<p><strong>Secondary outcome (Objective 4)</strong> - <em>Time to
-summit</em>: the number of days from the expedition’s arrival at base
-camp to the date on which the main summit was first reached.</p>
-<p><strong>Descriptive outcomes only</strong> - Injuries during the
-expedition, and the cause and altitude of death or injury. These are
-reported descriptively and not modelled. - The ratio of deaths to
-successful summit ascents in each calendar period, as a simple summary
-of the balance between success and risk.</p>
+<p><strong>Primary outcome (Objectives 1 and 2)</strong></p>
+<p><em>Summit success</em>: a binary indicator of whether the climber
+reached the main summit of the target peak.</p>
+<p><strong>Secondary outcome (Objective 3)</strong></p>
+<p><em>Number of deaths</em>: the number of people who died on an
+expedition, counted separately for expedition members and for hired
+staff. The number of members and the number of hired staff on the
+expedition are used as the exposure (offset), so the model describes the
+death rate per person.</p>
+<p><strong>Secondary outcome (Objective 4)</strong></p>
+<p><em>Time to summit</em>: the number of days from the expedition’s
+arrival at base camp to the date on which the main summit was first
+reached.</p>
+<p><strong>Descriptive outcomes only</strong></p>
+<ul>
+<li>Injuries during the expedition, and the cause and altitude of death
+or injury. These are reported descriptively and not modelled.</li>
+<li>The ratio of deaths to successful summit ascents in each calendar
+period, as a simple summary of the balance between success and
+risk.</li>
+</ul>
 </div>
 <div id="candidate-predictors" class="section level3">
 <h3>4.4 Candidate Predictors</h3>
 <p>Every variable in the registry that is known before or at the start
-of an expedition is a candidate predictor. Candidate predictors fall
-into three domains. The list below gives examples and is not exhaustive.
-The final set of predictors for the prediction model is chosen during
-model development (Section 5.4.2).</p>
+of an expedition is a candidate predictor. Table 1 lists the candidate
+predictors, with the variable names of the analysis data sets and the
+objectives for which each is suggested. The analyst of each objective
+may add or remove candidates for that objective. The final set for each
+objective is decided and documented, with reasons, before the outcome
+models are fitted, and any variable added must also be known before or
+at the start of the expedition. In Objective 1, the same final set is
+used for all four prediction models. Objectives 1 and 2 use the
+climber-level data set; Objectives 3 and 4 use the expedition-level data
+set, in which climber characteristics are summarised within each
+expedition (as proportions or means).</p>
+<p><strong>Table 1. Candidate predictors by objective</strong></p>
 <table>
 <colgroup>
-<col width="33%" />
-<col width="33%" />
-<col width="33%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
 </colgroup>
 <thead>
 <tr class="header">
 <th>Domain</th>
-<th>Examples of candidate predictors</th>
-<th>Planned handling</th>
+<th>Candidate predictor</th>
+<th>Variable</th>
+<th>Suggested for objectives</th>
+<th>Handling</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Climber</td>
-<td>Age, sex, nationality, role on the expedition, hired staff status,
-planned use of supplemental oxygen</td>
-<td>Continuous variables kept continuous; nationality and role grouped
-into broader categories</td>
+<td>Age</td>
+<td><code>age</code></td>
+<td>1, 2 ¹</td>
+<td>Continuous (years)</td>
+</tr>
+<tr class="even">
+<td>Climber</td>
+<td>Sex</td>
+<td><code>sex</code></td>
+<td>1, 2 ¹</td>
+<td>Male / Female</td>
+</tr>
+<tr class="odd">
+<td>Climber</td>
+<td>Nationality</td>
+<td><code>nationality</code></td>
+<td>1, 2</td>
+<td>Grouped (≥ 500 training climbers; rest “Other”)</td>
+</tr>
+<tr class="even">
+<td>Climber</td>
+<td>Role on the expedition</td>
+<td><code>role</code></td>
+<td>1, 2</td>
+<td>Member / Leader (hired staff are excluded from Objectives 1 and
+2)</td>
+</tr>
+<tr class="odd">
+<td>Expedition</td>
+<td>Calendar year</td>
+<td><code>year</code></td>
+<td>1, 2 (time trend ²), 3 (time trend ²), 4</td>
+<td>Continuous</td>
 </tr>
 <tr class="even">
 <td>Expedition</td>
-<td>Calendar year, season, team size, number of hired staff, organising
-agency, route</td>
-<td>Categories with many levels grouped; “unknown” season treated as
-missing</td>
+<td>Season</td>
+<td><code>season</code></td>
+<td>1, 2, 3, 4</td>
+<td>Spring / Summer / Autumn / Winter; unknown = missing</td>
+</tr>
+<tr class="odd">
+<td>Expedition</td>
+<td>Host country</td>
+<td><code>host</code></td>
+<td>1, 2, 3, 4</td>
+<td>Nepal / China / India</td>
+</tr>
+<tr class="even">
+<td>Expedition</td>
+<td>Team size (members + hired staff)</td>
+<td><code>team_size</code></td>
+<td>1, 2, 3, 4</td>
+<td>Continuous</td>
+</tr>
+<tr class="odd">
+<td>Expedition</td>
+<td>Proportion of hired staff</td>
+<td><code>prop_hired</code></td>
+<td>4</td>
+<td>Expedition-level summary</td>
+</tr>
+<tr class="even">
+<td>Expedition</td>
+<td>Mean age of climbers</td>
+<td><code>mean_age</code></td>
+<td>4</td>
+<td>Expedition-level summary</td>
+</tr>
+<tr class="odd">
+<td>Expedition</td>
+<td>Proportion of women</td>
+<td><code>prop_female</code></td>
+<td>4</td>
+<td>Expedition-level summary</td>
+</tr>
+<tr class="even">
+<td>Peak</td>
+<td>Peak height</td>
+<td><code>heightm</code></td>
+<td>1, 2, 3, 4</td>
+<td>Continuous, entered per 1,000 m (<code>heightm / 1000</code>).
+Adjusts for the difficulty of the peak when all peaks are analysed
+together</td>
 </tr>
 <tr class="odd">
 <td>Peak</td>
-<td>Identity of the peak, peak height, years since first ascent</td>
-<td>Peaks with few expeditions grouped as “other”</td>
+<td>Years since first ascent</td>
+<td><code>yrs_since_first</code></td>
+<td>1, 2</td>
+<td>Continuous; 0 if not climbed before</td>
+</tr>
+<tr class="even">
+<td>Role group (Obj 3 only)</td>
+<td>Members or hired staff</td>
+<td><code>group</code></td>
+<td>3</td>
+<td>One record per group per expedition, with interaction with year</td>
 </tr>
 </tbody>
 </table>
-<p>For the expedition-level analyses (Objectives 3 and 4), climber-level
-characteristics are summarised within each expedition (for example, as
-proportions or means).</p>
+<p>¹ In Objective 2, the variable that defines the groups being compared
+(age group or sex) is the grouping variable of that model and is not
+also entered as an adjustment variable. ² Calendar year is the exposure
+of interest in Objectives 2 and 3 and enters as a smooth function
+(Sections 5.5 and 5.6).</p>
+<p><strong>Candidates not suggested for the main analyses.</strong> -
+<em>Supplemental oxygen:</em> the registry records actual oxygen use,
+not planned use. Actual use is partly decided during the climb and may
+reflect the outcome, so it is not used. - <em>Peak</em>
+(<code>peak_group</code>): 17 levels, and each named peak has a single
+height, so it overlaps with peak height. Peak height is suggested
+instead. - <em>Organising agency</em> (<code>agency_group</code>): the
+variable has many levels (30 after grouping), and about 15% of climber
+records have no agency recorded, mostly in earlier years, so it overlaps
+with calendar year. It is not suggested as a candidate. - <em>Route</em>
+(<code>stdrte</code>, <code>comrte</code>): about 19% of expeditions
+have missing values, so the route variables are used only in a
+sensitivity analysis (Section 5.8). - <em>Duplicate codings:</em> only
+one coding of each piece of information is used: <code>year</code> (not
+<code>decade</code>), <code>age</code> (not <code>age_group</code>,
+except as the grouping variable in Objective 2), <code>role</code> (not
+<code>hired</code> or <code>climber_type</code>), and
+<code>team_size</code> (not <code>totmembers</code> or
+<code>tothired</code>). Team size already includes the hired staff, so
+<code>tothired</code> is not entered together with it; the share of
+hired staff (<code>prop_hired</code>, or
+<code>tothired / team_size</code> at climber level) can be used
+instead.</p>
 <p><strong>Variables excluded as predictors.</strong> Some variables are
 only known during or after the summit attempt, so they cannot be used to
 make a prediction in advance. Including them would cause data leakage or
@@ -692,8 +839,11 @@ least one climber on the expedition reached the summit. All climbers
 from the same expedition are in the same set. All model fitting,
 predictor selection and hyperparameter tuning use the training set only,
 with 10-fold cross-validation grouped by expedition within the training
-set. The validation set is used once, to evaluate the final models. A
-fixed random seed is used for all random steps.</li>
+set. The validation set is used once, to evaluate the final models. The
+complete-case restriction for Objective 1 (Section 4.2) is applied after
+the split, within each set, so that each climber keeps their assigned
+set and cross-validation fold. A fixed random seed is used for all
+random steps.</li>
 </ol>
 <hr />
 </div>
@@ -721,8 +871,6 @@ clustered by expedition (Objective 3), or by standard errors clustered
 by peak (Objective 4).</li>
 <li>The primary hypothesis is a single, one-sided test at α = 0.05, so
 no adjustment for multiple comparisons is needed.</li>
-<li>Pairwise comparisons of model performance are adjusted with the
-Holm–Bonferroni procedure.</li>
 <li>All other tests are two-sided at α = 0.05 and are interpreted as
 hypothesis-generating.</li>
 <li>All confidence intervals are 95% confidence intervals.</li>
@@ -810,16 +958,53 @@ specifications are described in the section for each objective (Sections
 <div id="objective-1-development-and-validation-of-the-prediction-model-for-summit-success" class="section level3">
 <h3>5.4 Objective 1: Development and Validation of the Prediction Model
 for Summit Success</h3>
+<p><strong>Overview of the procedure.</strong> The steps below are
+described in detail in Sections 5.4.1–5.4.4.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Analysis data set.</strong> Start from the climber-level
+analysis data set, which already contains the training/validation split
+(<code>set</code>) and the cross-validation folds (<code>fold</code>)
+(Section 4.5). Keep the outcome and the final set of Objective 1
+predictors (chosen from Table 1), and remove climbers with a missing
+value in any of them. Report the number removed in each set.</li>
+<li><strong>Binomial GLM.</strong> On the training set, fit the logistic
+regression with all Objective 1 predictors
+(<code>glm(..., family = &quot;binomial&quot;)</code>). Reduce it by backward
+elimination with likelihood-ratio tests
+(<code>drop1(test = &quot;Chisq&quot;)</code>), removing the least significant
+predictor while p ≥ 0.05.</li>
+<li><strong>Other models.</strong> On the training set, fit the GAM, the
+support vector machine and the neural network with all Objective 1
+predictors. Tune the support vector machine and the neural network over
+a small grid of settings.</li>
+<li><strong>Cross-validation.</strong> Using the existing 10 folds,
+compute the cross-validated AUC of each approach.</li>
+<li><strong>Final model.</strong> Choose the approach with the highest
+cross-validated AUC. If the GLM or the GAM is within 0.01 of the best,
+choose the more interpretable model. Refit the chosen settings on the
+full training set.</li>
+<li><strong>Validation (used once).</strong> Predict on the validation
+set. Test the primary hypothesis with the AUC of the final model (DeLong
+95% CI; one-sided test against 0.80). Report calibration, Brier score
+and the confusion matrix, and a table of the AUCs of all four
+models.</li>
+<li><strong>Predictors.</strong> Report odds ratios with 95% CIs for the
+predictors kept in the GLM, and permutation importance for all four
+models.</li>
+</ol>
 <div id="model-specification" class="section level4">
 <h4>5.4.1 Model Specification</h4>
 <p>Four modelling approaches of increasing flexibility are developed on
-the training set. Each produces a predicted probability of summit
-success for each climber.</p>
+the training set. Each produces a score for each climber: a predicted
+probability of summit success for the GLM, GAM and neural network, and a
+decision score for the support vector machine.</p>
 <ul>
 <li><strong>Generalised linear model, binomial family (logistic
-regression):</strong> logit link. Predictors are selected by LASSO or
-elastic-net penalisation. This model serves as the interpretable
-reference model.</li>
+regression):</strong> logit link, fitted with <code>glm()</code>. It
+starts from the final set of Objective 1 predictors (Section 4.4), which
+are then reduced by backward elimination with likelihood-ratio tests
+(Section 5.4.2). This model serves as the interpretable reference
+model.</li>
 <li><strong>Generalised additive model, binomial family:</strong> logit
 link. Continuous predictors enter as penalised regression splines, with
 smoothness chosen by restricted maximum likelihood <a href="#ref-11">[11]</a>. This allows non-linear relationships while
@@ -828,12 +1013,9 @@ keeping the model interpretable.</li>
 kernel. The cost and kernel width are tuned. The support vector machine
 is a classifier: it returns a decision score (the signed distance of a
 climber from the boundary separating the two outcomes) rather than a
-probability. Its decision scores are converted to predicted
-probabilities by Platt scaling <a href="#ref-14">[14]</a>, which fits a
-logistic regression of the outcome on the decision score. To avoid
-overfitting, the Platt scaling is fitted on out-of-fold decision scores
-from cross-validation within the training set, never on the validation
-set.</li>
+probability. Its decision scores are used directly for the ROC curve and
+AUC, which depend only on the ranking of climbers, and for
+classification at a threshold.</li>
 <li><strong>Neural network:</strong> feed-forward network with a sigmoid
 output unit, so that it returns a predicted probability directly. The
 number of hidden layers and units, the weight decay or dropout rate, and
@@ -850,6 +1032,18 @@ and applied unchanged to the validation set.</p>
 <ul>
 <li>Each approach is tuned by grouped 10-fold cross-validation within
 the training set, with AUC as the criterion.</li>
+<li><strong>Binomial GLM:</strong> the model is first fitted on the
+training set with the final set of Objective 1 predictors (Section 4.4).
+Predictors are then removed by backward elimination. At each step, each
+predictor is tested with a likelihood-ratio test that drops it from the
+current model (<code>drop1(test = &quot;Chisq&quot;)</code>; for a factor, all its
+levels are tested together), and the predictor with the largest p-value
+is removed if p ≥ 0.05. This is repeated until all remaining predictors
+have p &lt; 0.05. The reduced model is kept if its cross-validated AUC
+is no more than 0.01 lower than that of the full model; otherwise the
+full model is used. The GLM has no tuning parameters, and its
+cross-validated AUC is estimated with the same folds as the other
+approaches.</li>
 <li>The approaches are compared by their mean cross-validated AUC. The
 approach with the highest cross-validated AUC is chosen as the
 <strong>final model</strong>. Where the difference is small (less than
@@ -882,20 +1076,20 @@ F1 score. - These are compared with the no-information rate, which is
 the accuracy obtained by always predicting the more frequent
 outcome.</p>
 <p><strong>Does flexibility improve prediction?</strong> - The
-validation-set AUCs of the four models are compared in pairs with
-DeLong’s test for correlated ROC curves. P-values are adjusted for the
-six pairwise comparisons with the Holm–Bonferroni procedure. -
-Calibration and Brier scores are compared across the four models.
-Because the probabilities of the support vector machine are obtained
-after fitting, by Platt scaling, its calibration is of particular
-interest. - Decision curve analysis is used to compare the net benefit
-of the models across a range of threshold probabilities <a href="#ref-12">[12]</a>.</p>
+validation-set AUCs of the four models are reported in one table, each
+with its 95% confidence interval (DeLong’s method). No formal pairwise
+tests are done. - Calibration and Brier scores are compared across the
+GLM, the GAM and the neural network. The support vector machine does not
+produce probabilities, so it is not included in the calibration
+comparison.</p>
 </div>
 <div id="contribution-of-predictors" class="section level4">
 <h4>5.4.4 Contribution of Predictors</h4>
 <ul>
 <li><strong>Binomial GLM:</strong> odds ratios with 95% confidence
-intervals are reported for the selected predictors.</li>
+intervals are reported for the predictors kept after backward
+elimination, together with the likelihood-ratio test of each predictor
+(<code>drop1(test = &quot;Chisq&quot;)</code>).</li>
 <li><strong>Binomial GAM:</strong> estimated smooth functions are
 presented graphically with 95% confidence bands.</li>
 <li><strong>All four models:</strong> permutation importance is computed
@@ -919,12 +1113,12 @@ data.</li>
 <li><strong>Differences between groups:</strong> the trend is allowed to
 differ between groups of climbers by fitting a separate smooth function
 of calendar year for each group (a factor-by-smooth interaction). Groups
-are defined by age (for example, under 40, 40–59 and 60 years or older),
-by sex, and by role (expedition member or hired staff). One model is
-fitted for each grouping.</li>
-<li><strong>Adjustment:</strong> the models are adjusted for other
-candidate predictors, so that the trends are not explained only by
-changes in which peaks are climbed or in the mix of climbers.</li>
+are defined by age (for example, under 40, 40–59 and 60 years or older)
+and by sex. One model is fitted for each grouping.</li>
+<li><strong>Adjustment:</strong> the models are adjusted for the
+predictors chosen for Objective 2 from Table 1, so that the trends are
+not explained only by changes in which peaks are climbed or in the mix
+of climbers.</li>
 <li><strong>Clustering:</strong> a random intercept for expedition is
 included as a random-effect smooth term.</li>
 </ul>
@@ -967,8 +1161,8 @@ model.</li>
 <li><strong>Role:</strong> expedition member or hired staff, and its
 interaction with calendar year, to assess whether the trend in mortality
 differs between the two groups.</li>
-<li><strong>Adjustment:</strong> other candidate predictors at the
-expedition and peak level.</li>
+<li><strong>Adjustment:</strong> the predictors chosen for Objective 3
+from Table 1.</li>
 <li><strong>Clustering:</strong> the two records from the same
 expedition are correlated, so standard errors are clustered by
 expedition (sandwich estimator).</li>
@@ -982,7 +1176,7 @@ estimated death rate over calendar year is plotted for members and hired
 staff, with 95% confidence bands.</li>
 <li>Overdispersion is assessed with the dispersion statistic (Pearson χ²
 divided by the residual degrees of freedom) and tested formally with the
-Cameron–Trivedi test <a href="#ref-13">[13]</a>. If overdispersion is
+Cameron–Trivedi test <a href="#ref-12">[12]</a>. If overdispersion is
 present, the model is refitted as quasi-Poisson and negative
 binomial.</li>
 <li>Because deaths are rare, many records are expected to have zero
@@ -1008,10 +1202,9 @@ decreasing mortality.</li>
 restricted to expeditions that reached the summit (Section 4.2).</p>
 <ul>
 <li><strong>Linear model:</strong> multiple linear regression of time to
-summit on the candidate predictors. This is the main model. All
-candidate predictors are entered together, after grouping of categories
-with many levels, so that each coefficient is adjusted for the other
-factors.</li>
+summit on the predictors chosen for Objective 4 from Table 1. This is
+the main model. All of them are entered together, so that each
+coefficient is adjusted for the other factors.</li>
 <li><strong>Generalised additive model, Gaussian family:</strong>
 identity link. The same predictors are entered, but continuous
 predictors (for example, calendar year and peak height) enter as
@@ -1023,8 +1216,7 @@ right-skewed. If so, it is log-transformed, and exponentiated
 coefficients are interpreted as the percentage difference in time to
 summit.</li>
 <li><strong>Clustering:</strong> expeditions on the same peak and route
-may take similar times. Peak is included as a predictor, and standard
-errors are clustered by peak.</li>
+may take similar times. Standard errors are clustered by peak.</li>
 </ul>
 </div>
 <div id="analysis-2" class="section level4">
@@ -1059,23 +1251,24 @@ refitted, after multiple imputation of missing predictors.</li>
 are refitted with a random intercept for expedition. Predictions for the
 validation set are made with the random effect set to zero, because the
 effect of a new expedition is unknown in advance.</li>
-<li><strong>Hired staff:</strong> in Objective 1, model performance is
-evaluated separately for hired staff and for expedition members.</li>
 <li><strong>Calendar period:</strong> in Objective 1, model performance
 in the validation set is evaluated in subgroups defined by calendar
 period, to assess whether it is stable over time.</li>
 <li><strong>Recording period:</strong> Objectives 2 and 3 are repeated
 restricted to expeditions from 1970 onwards, when records were collected
 systematically and are expected to be more complete.</li>
+<li><strong>Route:</strong> the models of Objectives 1 and 4 are
+refitted with the route variables (<code>stdrte</code>,
+<code>comrte</code>) added, among expeditions with known route
+information.</li>
 </ol>
 </div>
 <div id="software" class="section level3">
 <h3>5.9 Software</h3>
 <p>The analyses will be done in R (packages for reading dBASE files,
-generalised linear and additive models, penalised regression, count
-models, support vector machines and neural networks) or Python
-(equivalent statistical and machine learning libraries). Package
-versions will be recorded.</p>
+generalised linear and additive models, count models, support vector
+machines and neural networks) or Python (equivalent statistical and
+machine learning libraries). Package versions will be recorded.</p>
 <hr />
 </div>
 </div>
@@ -1117,9 +1310,9 @@ the summit may also be missing for some expeditions.</li>
 neural network do not provide directly interpretable parameters.
 Permutation importance summarises their behaviour but does not fully
 describe how they reach their predictions. The support vector machine
-does not estimate probabilities itself, so its probabilities depend on
-the Platt scaling step and may be less well calibrated than those of the
-other models.</li>
+does not estimate probabilities, so its calibration is not assessed. If
+it were chosen as the final model, only its discrimination and
+classification performance would be reported.</li>
 <li><strong>Missing data.</strong> Some variables may be incompletely
 recorded. If the data are not missing completely at random,
 complete-case estimates may be biased.</li>
@@ -1139,6 +1332,11 @@ use.</li>
 <li><strong>Generalisability.</strong> The findings apply to expeditions
 in the Nepal Himalaya and may not generalise to other mountain
 ranges.</li>
+<li><strong>Backward elimination.</strong> The binomial GLM keeps only
+predictors that are significant in the training set. Odds ratios of the
+kept predictors may be further from 1, and their confidence intervals
+narrower, than they would be without this selection, because the same
+data are used to choose and to estimate them.</li>
 </ol>
 <hr />
 </div>
@@ -1179,16 +1377,9 @@ characteristic curves: a nonparametric approach. <em>Biometrics</em>.
 1988;44(3):837–845. <a href="https://doi.org/10.2307/2531595" class="uri">https://doi.org/10.2307/2531595</a></li>
 <li><a id="ref-11"></a>Wood SN. <em>Generalized Additive Models: An
 Introduction with R</em>. 2nd ed. Boca Raton, FL: CRC Press; 2017. <a href="https://doi.org/10.1201/9781315370279" class="uri">https://doi.org/10.1201/9781315370279</a></li>
-<li><a id="ref-12"></a>Vickers AJ, Elkin EB. Decision curve analysis: a
-novel method for evaluating prediction models. <em>Med Decis
-Making</em>. 2006;26(6):565–574. <a href="https://doi.org/10.1177/0272989X06295361" class="uri">https://doi.org/10.1177/0272989X06295361</a></li>
-<li><a id="ref-13"></a>Cameron AC, Trivedi PK. Regression-based tests
+<li><a id="ref-12"></a>Cameron AC, Trivedi PK. Regression-based tests
 for overdispersion in the Poisson model. <em>J Econom</em>.
 1990;46(3):347–364. <a href="https://doi.org/10.1016/0304-4076(90)90014-K" class="uri">https://doi.org/10.1016/0304-4076(90)90014-K</a></li>
-<li><a id="ref-14"></a>Platt J. Probabilistic outputs for support vector
-machines and comparisons to regularized likelihood methods. In: Smola
-AJ, Bartlett P, Schölkopf B, Schuurmans D, eds. <em>Advances in Large
-Margin Classifiers</em>. Cambridge, MA: MIT Press; 1999:61–74. <a href="https://scholar.google.com/scholar?q=Probabilistic+outputs+for+support+vector+machines+and+comparisons+to+regularized+likelihood+methods" class="uri">https://scholar.google.com/scholar?q=Probabilistic+outputs+for+support+vector+machines+and+comparisons+to+regularized+likelihood+methods</a></li>
 </ol>
 </div>
 </div>
