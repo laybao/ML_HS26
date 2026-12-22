@@ -235,8 +235,8 @@ exped_cln <- exped_cln %>%
   left_join(peaks_cln, by = "peakid") %>%
   filter(peakid %in% peaks_cln$peakid) %>%
   log_n("expeditions", "Linked to a peak record") %>%
-  filter(year >= 1905, year <= 2025) %>%
-  log_n("expeditions", "Expedition year 1905-2025 (study population)")
+  filter(year >= 1950, year <= 2025) %>%
+  log_n("expeditions", "Expedition year 1950-2025 (study population)")
 
 # Climbers: belong to an included expedition
 climbers_all <- members_cln %>%
@@ -305,7 +305,11 @@ climbers_all <- climbers_all %>%
 ## ---- Apply exclusion criteria (Obj. 1 & 2) -----
 climbers <- climbers_all %>%
   filter(!is.na(summit_success)) %>%
-  log_n("climbers", "Obj 1-2: summit outcome recorded (analysis data)")
+  log_n("climbers", "Obj 1-2: summit outcome recorded") %>%
+  filter(!hired) %>%
+  log_n("climbers", "Obj 1-2: expedition members only, hired staff excluded (analysis data)") %>%
+  mutate(role = droplevels(role),
+         climber_type = droplevels(climber_type))
 
 
 # ==== Analysis data split - training/validation ====
