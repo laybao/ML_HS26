@@ -2,9 +2,9 @@
 
 #### *HSLU Applied Machine Learning and Predictive Modeling 1, Fall 2026*
 
-**Protocol version:** 1.1
+**Protocol version:** 1.2
 
-**Date:** 22 December 2026 (version 1.0: 10 November 2026; changes are listed in the change log)
+**Date:** 29 December 2026 (version 1.0: 10 November 2026; version 1.1: 22 December 2026; changes are listed in the change log)
 
 **Authors:** Hsiang-Chi Wang, Michael Engel, Leonie Mueller
 
@@ -127,7 +127,7 @@ This is a retrospective registry study with two components: the development and 
 
 ### 4.4 Candidate Predictors
 
-Every variable in the registry that is known before or at the start of an expedition is a candidate predictor. Table 1 lists the candidate predictors, with the variable names of the analysis data sets and the objectives for which each is suggested. The analyst of each objective may add or remove candidates for that objective. The final set for each objective is decided and documented, with reasons, before the outcome models are fitted, and any variable added must also be known before or at the start of the expedition. In Objective 1, the same final set is used for all four prediction models. Objectives 1 and 2 use the climber-level data set; Objectives 3 and 4 use the expedition-level data set, in which climber characteristics are summarised within each expedition (as proportions or means).
+Every variable in the registry that is known before or at the start of an expedition is a candidate predictor. Table 1 lists the candidate predictors, with the variable names of the analysis data sets and the objectives for which each is suggested. The analyst of each objective may add or remove candidates for that objective. The final set for each objective is decided and documented, with reasons, before the outcome models are fitted, and any variable added must also be known before or at the start of the expedition. The one exception is supplemental oxygen in Objective 1, which is explained below Table 1. In Objective 1, the same final set is used for all four prediction models. Objectives 1 and 2 use the climber-level data set; Objectives 3 and 4 use the expedition-level data set, in which climber characteristics are summarised within each expedition (as proportions or means).
 
 **Table 1. Candidate predictors by objective**
 
@@ -137,10 +137,13 @@ Every variable in the registry that is known before or at the start of an expedi
 | Climber | Sex | `sex` | 1, 2 ¹ | Male / Female |
 | Climber | Nationality | `nationality` | 1, 2 | Grouped (≥ 500 training climbers; rest "Other") |
 | Climber | Role on the expedition | `role` | 1, 2 | Member / Leader (hired staff are excluded from Objectives 1 and 2) |
+| Climber | Supplemental oxygen | `mo2climb`, `mo2sleep`, `mo2none`, `mo2descent`, `mo2medical` | 1 | Four groups: not used while climbing or sleeping; sleeping only; climbing only; sleeping and climbing. Unknown = missing. See the note below the table |
 | Expedition | Calendar year | `year` | 1, 2 (time trend ²), 3 (time trend ²), 4 | Continuous |
 | Expedition | Season | `season` | 1, 2, 3, 4 | Spring / Summer / Autumn / Winter; unknown = missing |
 | Expedition | Host country | `host` | 1, 2, 3, 4 | Nepal / China / India |
-| Expedition | Team size (members + hired staff) | `team_size` | 1, 2, 3, 4 | Continuous |
+| Expedition | Team members (without hired staff) | `totmembers` | 1 | Continuous |
+| Expedition | Number of hired staff | `tothired` | 1 | Continuous |
+| Expedition | Team size (members + hired staff) | `team_size` | 2, 3, 4 | Continuous |
 | Expedition | Proportion of hired staff | `prop_hired` | 4 | Expedition-level summary |
 | Expedition | Mean age of climbers | `mean_age` | 4 | Expedition-level summary |
 | Expedition | Proportion of women | `prop_female` | 4 | Expedition-level summary |
@@ -151,12 +154,13 @@ Every variable in the registry that is known before or at the start of an expedi
 ¹ In Objective 2, the variable that defines the groups being compared (age group or sex) is the grouping variable of that model and is not also entered as an adjustment variable.
 ² Calendar year is the exposure of interest in Objectives 2 and 3 and enters as a smooth function (Sections 5.5 and 5.6).
 
+**Supplemental oxygen in Objective 1.** The registry records actual oxygen use, not planned use, so this variable is only known during the expedition. Actual use is partly decided during the climb and depends on how high a climber gets, so it may partly reflect the outcome. It is included because oxygen use is closely related to reaching the summit of high peaks. Its odds ratios are associations and not effects, and a model with oxygen use cannot be applied before an expedition starts. The generalised linear and additive models are therefore also fitted without it (Section 5.8). Climbers who used oxygen only for other reasons (descent or medical use) are in the first group, together with climbers who used none. Oxygen use is not used in Objectives 2–4.
+
 **Candidates not suggested for the main analyses.**
-- *Supplemental oxygen:* the registry records actual oxygen use, not planned use. Actual use is partly decided during the climb and may reflect the outcome, so it is not used.
 - *Peak* (`peak_group`): 17 levels, and each named peak has a single height, so it overlaps with peak height. Peak height is suggested instead.
 - *Organising agency* (`agency_group`): the variable has many levels (30 after grouping), and about 15% of climber records have no agency recorded, mostly in earlier years, so it overlaps with calendar year. It is not suggested as a candidate.
 - *Route* (`stdrte`, `comrte`): about 19% of expeditions have missing values, so the route variables are used only in a sensitivity analysis (Section 5.8).
-- *Duplicate codings:* only one coding of each piece of information is used: `year` (not `decade`), `age` (not `age_group`, except as the grouping variable in Objective 2), `role` (not `hired` or `climber_type`), and `team_size` (not `totmembers` or `tothired`). Team size already includes the hired staff, so `tothired` is not entered together with it; the share of hired staff (`prop_hired`, or `tothired / team_size` at climber level) can be used instead.
+- *Duplicate codings:* only one coding of each piece of information is used: `year` (not `decade`), `age` (not `age_group`, except as the grouping variable in Objective 2), `role` (not `hired` or `climber_type`), and either `team_size` or its two parts, `totmembers` and `tothired`. Team size already includes the hired staff, so `tothired` is not entered together with it. Objective 1 uses the two parts, to separate the number of members from the support by hired staff; the other objectives use `team_size`, and the share of hired staff (`prop_hired`) can be added.
 
 **Variables excluded as predictors.** Some variables are only known during or after the summit attempt, so they cannot be used to make a prediction in advance. Including them would cause data leakage or reverse causation. They are excluded as predictors in all models, even where they serve as outcomes:
 - summit success of other members of the same expedition;
@@ -331,6 +335,7 @@ The models are fitted to the full expedition-level data set, restricted to exped
 3. **Calendar period:** in Objective 1, model performance in the validation set is evaluated in subgroups defined by calendar period, to assess whether it is stable over time.
 4. **Recording period:** Objectives 2 and 3 are repeated restricted to expeditions from 1970 onwards, when records were collected systematically and are expected to be more complete.
 5. **Route:** the models of Objectives 1 and 4 are refitted with the route variables (`stdrte`, `comrte`) added, among expeditions with known route information.
+6. **Oxygen use:** the binomial GLM and GAM of Objective 1 are refitted without oxygen use, because it is only known during the expedition.
 
 ### 5.9 Software
 

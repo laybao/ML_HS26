@@ -359,9 +359,8 @@ Protocol</h1>
 <div id="hslu-applied-machine-learning-and-predictive-modeling-1-fall-2026" class="section level4">
 <h4><em>HSLU Applied Machine Learning and Predictive Modeling 1, Fall
 2026</em></h4>
-<p><strong>Protocol version:</strong> 1.1</p>
-<p><strong>Date:</strong> 22 December 2026 (version 1.0: 10 November
-2026; changes are listed in the change log)</p>
+<p><strong>Protocol version:</strong> 1.2</p>
+<p><strong>Date:</strong> 29 December 2026 (version 1.0: 10 November 2026; version 1.1: 22 December 2026; changes are listed in the change log)</p>
 <p><strong>Authors:</strong> Hsiang-Chi Wang, Michael Engel, Leonie
 Mueller</p>
 <hr />
@@ -642,7 +641,7 @@ objectives for which each is suggested. The analyst of each objective
 may add or remove candidates for that objective. The final set for each
 objective is decided and documented, with reasons, before the outcome
 models are fitted, and any variable added must also be known before or
-at the start of the expedition. In Objective 1, the same final set is
+at the start of the expedition. The one exception is supplemental oxygen in Objective 1, which is explained below Table 1. In Objective 1, the same final set is
 used for all four prediction models. Objectives 1 and 2 use the
 climber-level data set; Objectives 3 and 4 use the expedition-level data
 set, in which climber characteristics are summarised within each
@@ -695,6 +694,16 @@ expedition (as proportions or means).</p>
 <td>Member / Leader (hired staff are excluded from Objectives 1 and
 2)</td>
 </tr>
+<tr>
+<td>Climber</td>
+<td>Supplemental oxygen</td>
+<td><code>mo2climb</code>, <code>mo2sleep</code>, <code>mo2none</code>,
+<code>mo2descent</code>, <code>mo2medical</code></td>
+<td>1</td>
+<td>Four groups: not used while climbing or sleeping; sleeping only;
+climbing only; sleeping and climbing. Unknown = missing. See the note
+below the table</td>
+</tr>
 <tr class="odd">
 <td>Expedition</td>
 <td>Calendar year</td>
@@ -716,11 +725,25 @@ expedition (as proportions or means).</p>
 <td>1, 2, 3, 4</td>
 <td>Nepal / China / India</td>
 </tr>
+<tr>
+<td>Expedition</td>
+<td>Team members (without hired staff)</td>
+<td><code>totmembers</code></td>
+<td>1</td>
+<td>Continuous</td>
+</tr>
+<tr>
+<td>Expedition</td>
+<td>Number of hired staff</td>
+<td><code>tothired</code></td>
+<td>1</td>
+<td>Continuous</td>
+</tr>
 <tr class="even">
 <td>Expedition</td>
 <td>Team size (members + hired staff)</td>
 <td><code>team_size</code></td>
-<td>1, 2, 3, 4</td>
+<td>2, 3, 4</td>
 <td>Continuous</td>
 </tr>
 <tr class="odd">
@@ -774,10 +797,19 @@ together</td>
 also entered as an adjustment variable. ² Calendar year is the exposure
 of interest in Objectives 2 and 3 and enters as a smooth function
 (Sections 5.5 and 5.6).</p>
-<p><strong>Candidates not suggested for the main analyses.</strong> -
-<em>Supplemental oxygen:</em> the registry records actual oxygen use,
-not planned use. Actual use is partly decided during the climb and may
-reflect the outcome, so it is not used. - <em>Peak</em>
+<p><strong>Supplemental oxygen in Objective 1.</strong> The registry
+records actual oxygen use, not planned use, so this variable is only
+known during the expedition. Actual use is partly decided during the
+climb and depends on how high a climber gets, so it may partly reflect
+the outcome. It is included because oxygen use is closely related to
+reaching the summit of high peaks. Its odds ratios are associations and
+not effects, and a model with oxygen use cannot be applied before an
+expedition starts. The generalised linear and additive models are
+therefore also fitted without it (Section 5.8). Climbers who used oxygen
+only for other reasons (descent or medical use) are in the first group,
+together with climbers who used none. Oxygen use is not used in
+Objectives 2–4.</p>
+<p><strong>Candidates not suggested for the main analyses.</strong> - <em>Peak</em>
 (<code>peak_group</code>): 17 levels, and each named peak has a single
 height, so it overlaps with peak height. Peak height is suggested
 instead. - <em>Organising agency</em> (<code>agency_group</code>): the
@@ -790,13 +822,13 @@ sensitivity analysis (Section 5.8). - <em>Duplicate codings:</em> only
 one coding of each piece of information is used: <code>year</code> (not
 <code>decade</code>), <code>age</code> (not <code>age_group</code>,
 except as the grouping variable in Objective 2), <code>role</code> (not
-<code>hired</code> or <code>climber_type</code>), and
-<code>team_size</code> (not <code>totmembers</code> or
-<code>tothired</code>). Team size already includes the hired staff, so
-<code>tothired</code> is not entered together with it; the share of
-hired staff (<code>prop_hired</code>, or
-<code>tothired / team_size</code> at climber level) can be used
-instead.</p>
+<code>hired</code> or <code>climber_type</code>), and either <code>team_size</code> or its two parts,
+<code>totmembers</code> and <code>tothired</code>. Team size already
+includes the hired staff, so <code>tothired</code> is not entered
+together with it. Objective 1 uses the two parts, to separate the number
+of members from the support by hired staff; the other objectives use
+<code>team_size</code>, and the share of hired staff
+(<code>prop_hired</code>) can be added.</p>
 <p><strong>Variables excluded as predictors.</strong> Some variables are
 only known during or after the summit attempt, so they cannot be used to
 make a prediction in advance. Including them would cause data leakage or
@@ -1256,6 +1288,9 @@ systematically and are expected to be more complete.</li>
 refitted with the route variables (<code>stdrte</code>,
 <code>comrte</code>) added, among expeditions with known route
 information.</li>
+<li><strong>Oxygen use:</strong> the binomial GLM and GAM of Objective 1
+are refitted without oxygen use, because it is only known during the
+expedition.</li>
 </ol>
 </div>
 <div id="software" class="section level3">
