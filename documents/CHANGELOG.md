@@ -4,6 +4,37 @@ Changes to the data cleaning, the analysis data sets and the study protocol made
 
 ---
 
+## 2026-12-29 — Descriptive analysis, Objective 1, final report draft, and protocol version 1.2
+
+**Pull requests:** [#7](https://github.com/laybao/ML_HS26/pull/7) (analyses, results and protocol sections 5.4 and 6), [#8](https://github.com/laybao/ML_HS26/pull/8) (protocol 4.4 and 5.8, change log, print style)
+
+### What changed
+
+**New analyses (R)**
+
+1. **Descriptive analysis:** `Scripts/01_descriptive.R` and `.qmd`, results in `Reports/descriptive/`. It describes the predictors of all objectives, missing values, the training and validation sets, and collinearity.
+2. **Objective 1:** `Scripts/02_obj1_summit_success.R` and `.qmd`, results in `Reports/obj1/`.
+3. **Final report draft:** `Scripts/final_report.qmd`, output in `Reports/final_report.html`. Chapters 4 to 6 are reserved for Objectives 2 to 4. `Scripts/report_print.css` sets the print layout, which is used to check the 30-page limit.
+
+**Protocol (version 1.2, `documents/himalayan_project_protocol.md`)**
+
+4. **Team size in Objective 1 (4.4, Table 1):** split into team members without hired staff (`totmembers`) and hired staff (`tothired`). The other objectives still use `team_size`.
+5. **Oxygen use in Objective 1 (4.4, Table 1):** added as a predictor, in four groups: not used while climbing or sleeping, sleeping only, climbing only, sleeping and climbing. Version 1.1 did not use it. Because oxygen use is only known during the expedition, the GLM and the GAM are also fitted without it (5.8).
+6. **SVM (5.4):** a linear kernel is fitted first, then a radial kernel. Both are tuned on random samples of 10,000 training climbers.
+7. **Neural network (5.4):** one hidden layer; the number of hidden units and the weight decay are tuned.
+8. **GAM (5.4):** smooth terms with about 1 degree of freedom are refitted as linear terms.
+9. **Classification (5.4):** the cutoff is 0.5 (SVM: decision score of 0) instead of a cutoff chosen in the training set. A confusion matrix is reported for each model.
+10. **Calibration and the Brier score (5.4)** are removed (new limitation 15).
+11. **Clustering by expedition (5.8):** clustered standard errors and a bootstrap by expedition replace the refit with a random intercept.
+
+The analysis data sets and `data_clean.R` are unchanged.
+
+### What each objective needs to adapt
+
+- **Objectives 2, 3 and 4:** run the analysis with the current data (1950–2025). Save figures (`.png`), tables (`.csv`) and your HTML report in `Reports/obj2`, `Reports/obj3` or `Reports/obj4`. At most 5 pages per objective in the final report.
+
+---
+
 ## 2026-12-22 — Study period from 1950, members only for Objectives 1–2, and protocol version 1.1
 
 **Pull request:** [#4](https://github.com/laybao/ML_HS26/pull/4)
