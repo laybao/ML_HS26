@@ -975,8 +975,9 @@ elimination with likelihood-ratio tests
 predictor while p ≥ 0.05.</li>
 <li><strong>Other models.</strong> On the training set, fit the GAM, the
 support vector machine and the neural network with all Objective 1
-predictors. Tune the support vector machine and the neural network over
-a small grid of settings.</li>
+predictors. Fit the support vector machine with a linear and with a
+radial kernel. Tune the support vector machine and the neural network
+over a small grid of settings.</li>
 <li><strong>Cross-validation.</strong> Using the existing 10 folds,
 compute the cross-validated AUC of each approach.</li>
 <li><strong>Final model.</strong> Choose the approach with the highest
@@ -985,9 +986,8 @@ choose the more interpretable model. Refit the chosen settings on the
 full training set.</li>
 <li><strong>Validation (used once).</strong> Predict on the validation
 set. Test the primary hypothesis with the AUC of the final model (DeLong
-95% CI; one-sided test against 0.80). Report calibration, Brier score
-and the confusion matrix, and a table of the AUCs of all four
-models.</li>
+95% CI; one-sided test against 0.80). Report the confusion matrix of
+each model and a table of the AUCs of all four models.</li>
 <li><strong>Predictors.</strong> Report odds ratios with 95% CIs for the
 predictors kept in the GLM, and permutation importance for all four
 models.</li>
@@ -1008,19 +1008,19 @@ model.</li>
 <li><strong>Generalised additive model, binomial family:</strong> logit
 link. Continuous predictors enter as penalised regression splines, with
 smoothness chosen by restricted maximum likelihood <a href="#ref-11">[11]</a>. This allows non-linear relationships while
-keeping the model interpretable.</li>
-<li><strong>Support vector machine:</strong> radial basis function
-kernel. The cost and kernel width are tuned. The support vector machine
-is a classifier: it returns a decision score (the signed distance of a
-climber from the boundary separating the two outcomes) rather than a
-probability. Its decision scores are used directly for the ROC curve and
-AUC, which depend only on the ranking of climbers, and for
-classification at a threshold.</li>
-<li><strong>Neural network:</strong> feed-forward network with a sigmoid
-output unit, so that it returns a predicted probability directly. The
-number of hidden layers and units, the weight decay or dropout rate, and
-the learning rate are tuned. Early stopping is used to prevent
-overfitting.</li>
+keeping the model interpretable. A smooth term with about 1 estimated
+degree of freedom (below 1.1) is refitted as a linear term. The basis
+dimension is checked with <code>gam.check()</code>.</li>
+<li><strong>Support vector machine:</strong> a linear kernel is fitted
+first, then a radial kernel. The cost, and gamma for the radial kernel,
+are tuned on random samples of 10,000 training climbers, and the better
+kernel is fitted on all training climbers. The support vector machine
+returns a decision score rather than a probability. The scores are used
+directly for the ROC curve and AUC.</li>
+<li><strong>Neural network:</strong> feed-forward network with one
+hidden layer and a sigmoid output unit, so that it returns a predicted
+probability directly. The number of hidden units and the weight decay
+are tuned.</li>
 </ul>
 <p>For the support vector machine and the neural network, continuous
 predictors are standardised and categorical predictors are one-hot
@@ -1065,23 +1065,18 @@ check. - <strong>Test of H₀:</strong> the test statistic is <em>z</em> =
 one-sided p-value is 1 − Φ(<em>z</em>). H₀ is rejected if <em>p</em>
 &lt; 0.05, which is equivalent to the lower limit of the one-sided 95%
 confidence interval being greater than 0.80.</p>
-<p><strong>Calibration</strong> - Calibration plot of observed against
-predicted probabilities, with a smoothed curve. - Calibration intercept
-(calibration-in-the-large) and calibration slope. - Brier score.</p>
-<p><strong>Classification performance (supplementary)</strong> - At a
-probability threshold chosen in the training set (for example, by
-maximising the Youden index), the following are reported: accuracy,
-sensitivity, specificity, positive and negative predictive values, and
-F1 score. - These are compared with the no-information rate, which is
+<p><strong>Classification performance (supplementary)</strong> - A
+climber is predicted to reach the summit if the predicted probability is
+at least 0.5 (support vector machine: a decision score of at least 0). -
+The confusion matrix of each model is reported with accuracy (95% CI),
+kappa, sensitivity, specificity, and positive and negative predictive
+values. - Accuracy is compared with the no-information rate, which is
 the accuracy obtained by always predicting the more frequent
 outcome.</p>
 <p><strong>Does flexibility improve prediction?</strong> - The
 validation-set AUCs of the four models are reported in one table, each
 with its 95% confidence interval (DeLong’s method). No formal pairwise
-tests are done. - Calibration and Brier scores are compared across the
-GLM, the GAM and the neural network. The support vector machine does not
-produce probabilities, so it is not included in the calibration
-comparison.</p>
+tests are done.</p>
 </div>
 <div id="contribution-of-predictors" class="section level4">
 <h4>5.4.4 Contribution of Predictors</h4>
@@ -1247,10 +1242,10 @@ both models.</li>
 <li><strong>Missing data:</strong> the final model of Objective 1 is
 redeveloped and revalidated, and the models of Objectives 2–4 are
 refitted, after multiple imputation of missing predictors.</li>
-<li><strong>Clustering in Objective 1:</strong> the binomial GLM and GAM
-are refitted with a random intercept for expedition. Predictions for the
-validation set are made with the random effect set to zero, because the
-effect of a new expedition is unknown in advance.</li>
+<li><strong>Clustering in Objective 1:</strong> climbers of one
+expedition are not independent. The odds ratios of the binomial GLM are
+reported with standard errors clustered by expedition, and the AUC with
+a bootstrap that draws whole expeditions.</li>
 <li><strong>Calendar period:</strong> in Objective 1, model performance
 in the validation set is evaluated in subgroups defined by calendar
 period, to assess whether it is stable over time.</li>
@@ -1307,12 +1302,10 @@ only for expeditions that reached the summit, so the model does not
 apply to unsuccessful expeditions. Dates of arrival at base camp and of
 the summit may also be missing for some expeditions.</li>
 <li><strong>Flexible models.</strong> The support vector machine and the
-neural network do not provide directly interpretable parameters.
-Permutation importance summarises their behaviour but does not fully
-describe how they reach their predictions. The support vector machine
-does not estimate probabilities, so its calibration is not assessed. If
-it were chosen as the final model, only its discrimination and
-classification performance would be reported.</li>
+neural network do not provide directly interpretable parameters. The
+support vector machine does not estimate probabilities. If it were
+chosen as the final model, only its discrimination and classification
+performance would be reported.</li>
 <li><strong>Missing data.</strong> Some variables may be incompletely
 recorded. If the data are not missing completely at random,
 complete-case estimates may be biased.</li>
@@ -1337,6 +1330,8 @@ predictors that are significant in the training set. Odds ratios of the
 kept predictors may be further from 1, and their confidence intervals
 narrower, than they would be without this selection, because the same
 data are used to choose and to estimate them.</li>
+<li><strong>Calibration.</strong> The agreement between predicted
+probabilities and observed success rates is not assessed.</li>
 </ol>
 <hr />
 </div>

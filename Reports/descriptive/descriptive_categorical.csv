@@ -1,0 +1,101 @@
+"variable","objectives","unit","level","n","percent","missing"
+"Sex","1, 2","climber","Female",9622,13.2598360090953,1
+"Sex","1, 2","climber","Male",62943,86.7401639909047,1
+"Role","1, 2","climber","Member",59012,81.3218311605986,0
+"Role","1, 2","climber","Leader",13554,18.6781688394014,0
+"Age group","2","climber","Under 40",39364,55.5627699517263,1720
+"Age group","2","climber","40-59",28036,39.5731586822121,1720
+"Age group","2","climber","60 or older",3446,4.8640713660616,1720
+"Oxygen use","1","climber","Not used, or not used while climbing or sleeping",54102,79.2204179052026,4273
+"Oxygen use","1","climber","Sleeping only",391,0.572533056096525,4273
+"Oxygen use","1","climber","Climbing only",7269,10.6438434392983,4273
+"Oxygen use","1","climber","Sleeping and climbing",6531,9.56320559940257,4273
+"Nationality","1, 2","climber","USA",8022,11.0547639390348,0
+"Nationality","1, 2","climber","Japan",6719,9.25915718104898,0
+"Nationality","1, 2","climber","UK",6064,8.35653060662018,0
+"Nationality","1, 2","climber","France",5306,7.31196428079266,0
+"Nationality","1, 2","climber","Spain",3722,5.12912383209768,0
+"Nationality","1, 2","climber","Germany",3141,4.32847338974175,0
+"Nationality","1, 2","climber","Italy",3005,4.14105779566188,0
+"Nationality","1, 2","climber","S Korea",3020,4.16172863324422,0
+"Nationality","1, 2","climber","China",2678,3.69043353636689,0
+"Nationality","1, 2","climber","India",2586,3.56365239919522,0
+"Nationality","1, 2","climber","Switzerland",2709,3.73315326737039,0
+"Nationality","1, 2","climber","Austria",2352,3.24118733291073,0
+"Nationality","1, 2","climber","Russia",1918,2.64311109886173,0
+"Nationality","1, 2","climber","Australia",1784,2.4584516164595,0
+"Nationality","1, 2","climber","Nepal",1720,2.37025604277485,0
+"Nationality","1, 2","climber","Poland",1805,2.48739078907477,0
+"Nationality","1, 2","climber","Canada",1448,1.99542485461511,0
+"Nationality","1, 2","climber","Netherlands",874,1.20442080313094,0
+"Nationality","1, 2","climber","New Zealand",867,1.19477441225918,0
+"Nationality","1, 2","climber","Czech Republic",861,1.18650607722625,0
+"Nationality","1, 2","climber","W Germany",788,1.0859080009922,0
+"Nationality","1, 2","climber","Norway",710,0.978419645564038,0
+"Nationality","1, 2","climber","Other",10467,14.424110464956,0
+"Calendar period","1","expedition","1950-1989",1871,15.8720732948761,0
+"Calendar period","1","expedition","1990-1999",1693,14.3620631150322,0
+"Calendar period","1","expedition","2000-2009",3211,27.2395656599932,0
+"Calendar period","1","expedition","2010-2019",3708,31.4557176789956,0
+"Calendar period","1","expedition","2020-2025",1305,11.0705802511028,0
+"Season","1, 2, 3, 4","expedition","Spring",5410,45.8980232459489,1
+"Season","1, 2, 3, 4","expedition","Summer",101,0.856876219563926,1
+"Season","1, 2, 3, 4","expedition","Autumn",5922,50.2417918045304,1
+"Season","1, 2, 3, 4","expedition","Winter",354,3.00330872995673,1
+"Host country","1, 2, 3, 4","expedition","Nepal",9492,80.5362294247412,2
+"Host country","1, 2, 3, 4","expedition","China",2255,19.1328695061938,2
+"Host country","1, 2, 3, 4","expedition","India",39,0.330901069064992,2
+"Standard route","1, 4","expedition","No",3830,39.7674177136331,2157
+"Standard route","1, 4","expedition","Yes",5801,60.2325822863669,2157
+"Commercial route","1, 4","expedition","No",3601,38.0534714149847,2325
+"Commercial route","1, 4","expedition","Yes",5862,61.9465285850153,2325
+"Peak","3, 4","expedition","Everest",2387,20.249406175772,0
+"Peak","3, 4","expedition","Ama Dablam",1670,14.1669494401086,0
+"Peak","3, 4","expedition","Cho Oyu",1374,11.6559212758738,0
+"Peak","3, 4","expedition","Manaslu",832,7.05802511028164,0
+"Peak","3, 4","expedition","Lhotse",524,4.44519850695623,0
+"Peak","3, 4","expedition","Dhaulagiri I",431,3.65626060400407,0
+"Peak","3, 4","expedition","Makalu",395,3.35086528673227,0
+"Peak","3, 4","expedition","Baruntse",347,2.94367153036987,0
+"Peak","3, 4","expedition","Annapurna I",271,2.29894808279606,0
+"Peak","3, 4","expedition","Pumori",278,2.35833050559891,0
+"Peak","3, 4","expedition","Himlung Himal",245,2.07838479809976,0
+"Peak","3, 4","expedition","Kangchenjunga",200,1.69664065151001,0
+"Peak","3, 4","expedition","Putha Hiunchuli",114,0.967085171360706,0
+"Peak","3, 4","expedition","Annapurna IV",108,0.916185951815406,0
+"Peak","3, 4","expedition","Tilicho",90,0.763488293179505,0
+"Peak","3, 4","expedition","Tukuche",65,0.551408211740753,0
+"Peak","3, 4","expedition","Nuptse",63,0.534441805225653,0
+"Peak","3, 4","expedition","Other",2394,20.3087885985748,0
+"Agency","4","expedition","None recorded",1707,14.4808279606379,0
+"Agency","4","expedition","Asian Trekking",873,7.4058364438412,0
+"Agency","4","expedition","Thamserku Trekking",714,6.05700712589074,0
+"Agency","4","expedition","Seven Summit Treks",511,4.33491686460808,0
+"Agency","4","expedition","Himalayan Guides",485,4.11435357991177,0
+"Agency","4","expedition","Cosmo Treks",301,2.55344418052257,0
+"Agency","4","expedition","Monterosa Treks",243,2.06141839158466,0
+"Agency","4","expedition","Cho Oyu Trekking",207,1.75602307431286,0
+"Agency","4","expedition","Prestige Adventure",166,1.40821174075331,0
+"Agency","4","expedition","Arun Treks",151,1.28096369189006,0
+"Agency","4","expedition","Everest Parivar",151,1.28096369189006,0
+"Agency","4","expedition","Wilderness Experience",139,1.17916525279946,0
+"Agency","4","expedition","Snowy Horizon Treks",146,1.23854767560231,0
+"Agency","4","expedition","Windhorse Trekking",119,1.00950118764846,0
+"Agency","4","expedition","Mountain Experience",115,0.975568374618256,0
+"Agency","4","expedition","Summit Nepal Trekking",117,0.992534781133356,0
+"Agency","4","expedition","Iceland Trekking",112,0.950118764845606,0
+"Agency","4","expedition","Himalaya Expeditions",113,0.958601968103156,0
+"Agency","4","expedition","International Trekkers (Intrek Asia)",97,0.822870715982355,0
+"Agency","4","expedition","Kunga",98,0.831353919239905,0
+"Agency","4","expedition","Mountain Travel",91,0.771971496437055,0
+"Agency","4","expedition","Great Escapes Trekking",83,0.704105870376654,0
+"Agency","4","expedition","Peak Promotion",85,0.721072276891754,0
+"Agency","4","expedition","Satori Adventures",91,0.771971496437055,0
+"Agency","4","expedition","Makalu Adventure",83,0.704105870376654,0
+"Agency","4","expedition","Explore Himalaya",84,0.712589073634204,0
+"Agency","4","expedition","Sherpa Shangri-La Trekking",86,0.729555480149304,0
+"Agency","4","expedition","Shangri-La Nepal Treks",76,0.644723447573804,0
+"Agency","4","expedition","Everest Trekking",62,0.525958601968103,0
+"Agency","4","expedition","Active Holiday Nepal Treks",58,0.492025788937903,0
+"Agency","4","expedition","Rolwaling Excursion",63,0.534441805225653,0
+"Agency","4","expedition","Other",4361,36.9952494061758,0
