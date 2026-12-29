@@ -219,10 +219,10 @@ The statistical models used in this study are listed below. Their specifications
 
 1. **Analysis data set.** Start from the climber-level analysis data set, which already contains the training/validation split (`set`) and the cross-validation folds (`fold`) (Section 4.5). Keep the outcome and the final set of Objective 1 predictors (chosen from Table 1), and remove climbers with a missing value in any of them. Report the number removed in each set.
 2. **Binomial GLM.** On the training set, fit the logistic regression with all Objective 1 predictors (`glm(..., family = "binomial")`). Reduce it by backward elimination with likelihood-ratio tests (`drop1(test = "Chisq")`), removing the least significant predictor while p ≥ 0.05.
-3. **Other models.** On the training set, fit the GAM, the support vector machine and the neural network with all Objective 1 predictors. Tune the support vector machine and the neural network over a small grid of settings.
+3. **Other models.** On the training set, fit the GAM, the support vector machine and the neural network with all Objective 1 predictors. Fit the support vector machine with a linear and with a radial kernel. Tune the support vector machine and the neural network over a small grid of settings.
 4. **Cross-validation.** Using the existing 10 folds, compute the cross-validated AUC of each approach.
 5. **Final model.** Choose the approach with the highest cross-validated AUC. If the GLM or the GAM is within 0.01 of the best, choose the more interpretable model. Refit the chosen settings on the full training set.
-6. **Validation (used once).** Predict on the validation set. Test the primary hypothesis with the AUC of the final model (DeLong 95% CI; one-sided test against 0.80). Report calibration, Brier score and the confusion matrix, and a table of the AUCs of all four models.
+6. **Validation (used once).** Predict on the validation set. Test the primary hypothesis with the AUC of the final model (DeLong 95% CI; one-sided test against 0.80). Report the confusion matrix of each model and a table of the AUCs of all four models.
 7. **Predictors.** Report odds ratios with 95% CIs for the predictors kept in the GLM, and permutation importance for all four models.
 
 #### 5.4.1 Model Specification
@@ -230,9 +230,9 @@ The statistical models used in this study are listed below. Their specifications
 Four modelling approaches of increasing flexibility are developed on the training set. Each produces a score for each climber: a predicted probability of summit success for the GLM, GAM and neural network, and a decision score for the support vector machine.
 
 - **Generalised linear model, binomial family (logistic regression):** logit link, fitted with `glm()`. It starts from the final set of Objective 1 predictors (Section 4.4), which are then reduced by backward elimination with likelihood-ratio tests (Section 5.4.2). This model serves as the interpretable reference model.
-- **Generalised additive model, binomial family:** logit link. Continuous predictors enter as penalised regression splines, with smoothness chosen by restricted maximum likelihood [[11]](#ref-11). This allows non-linear relationships while keeping the model interpretable.
-- **Support vector machine:** radial basis function kernel. The cost and kernel width are tuned. The support vector machine is a classifier: it returns a decision score (the signed distance of a climber from the boundary separating the two outcomes) rather than a probability. Its decision scores are used directly for the ROC curve and AUC, which depend only on the ranking of climbers, and for classification at a threshold.
-- **Neural network:** feed-forward network with a sigmoid output unit, so that it returns a predicted probability directly. The number of hidden layers and units, the weight decay or dropout rate, and the learning rate are tuned. Early stopping is used to prevent overfitting.
+- **Generalised additive model, binomial family:** logit link. Continuous predictors enter as penalised regression splines, with smoothness chosen by restricted maximum likelihood [[11]](#ref-11). This allows non-linear relationships while keeping the model interpretable. A smooth term with about 1 estimated degree of freedom (below 1.1) is refitted as a linear term. The basis dimension is checked with `gam.check()`.
+- **Support vector machine:** a linear kernel is fitted first, then a radial kernel. The cost, and gamma for the radial kernel, are tuned on random samples of 10,000 training climbers, and the better kernel is fitted on all training climbers. The support vector machine returns a decision score rather than a probability. The scores are used directly for the ROC curve and AUC.
+- **Neural network:** feed-forward network with one hidden layer and a sigmoid output unit, so that it returns a predicted probability directly. The number of hidden units and the weight decay are tuned.
 
 For the support vector machine and the neural network, continuous predictors are standardised and categorical predictors are one-hot encoded. Standardisation parameters are estimated in the training set and applied unchanged to the validation set.
 
@@ -251,18 +251,13 @@ All four models are evaluated on the validation set. The primary hypothesis is t
 - The validation-set AUC is estimated with its 95% confidence interval, using DeLong's method [[10]](#ref-10). A bootstrap confidence interval with 2,000 resamples, drawn by expedition, is reported as a check.
 - **Test of H₀:** the test statistic is *z* = (AUC − 0.80) / SE(AUC), where SE is the DeLong standard error. The one-sided p-value is 1 − Φ(*z*). H₀ is rejected if *p* < 0.05, which is equivalent to the lower limit of the one-sided 95% confidence interval being greater than 0.80.
 
-**Calibration**
-- Calibration plot of observed against predicted probabilities, with a smoothed curve.
-- Calibration intercept (calibration-in-the-large) and calibration slope.
-- Brier score.
-
 **Classification performance (supplementary)**
-- At a probability threshold chosen in the training set (for example, by maximising the Youden index), the following are reported: accuracy, sensitivity, specificity, positive and negative predictive values, and F1 score.
-- These are compared with the no-information rate, which is the accuracy obtained by always predicting the more frequent outcome.
+- A climber is predicted to reach the summit if the predicted probability is at least 0.5 (support vector machine: a decision score of at least 0).
+- The confusion matrix of each model is reported with accuracy (95% CI), kappa, sensitivity, specificity, and positive and negative predictive values.
+- Accuracy is compared with the no-information rate, which is the accuracy obtained by always predicting the more frequent outcome.
 
 **Does flexibility improve prediction?**
 - The validation-set AUCs of the four models are reported in one table, each with its 95% confidence interval (DeLong's method). No formal pairwise tests are done.
-- Calibration and Brier scores are compared across the GLM, the GAM and the neural network. The support vector machine does not produce probabilities, so it is not included in the calibration comparison.
 
 #### 5.4.4 Contribution of Predictors
 
@@ -332,7 +327,7 @@ The models are fitted to the full expedition-level data set, restricted to exped
 ### 5.8 Sensitivity Analyses
 
 1. **Missing data:** the final model of Objective 1 is redeveloped and revalidated, and the models of Objectives 2–4 are refitted, after multiple imputation of missing predictors.
-2. **Clustering in Objective 1:** the binomial GLM and GAM are refitted with a random intercept for expedition. Predictions for the validation set are made with the random effect set to zero, because the effect of a new expedition is unknown in advance.
+2. **Clustering in Objective 1:** climbers of one expedition are not independent. The odds ratios of the binomial GLM are reported with standard errors clustered by expedition, and the AUC with a bootstrap that draws whole expeditions.
 3. **Calendar period:** in Objective 1, model performance in the validation set is evaluated in subgroups defined by calendar period, to assess whether it is stable over time.
 4. **Recording period:** Objectives 2 and 3 are repeated restricted to expeditions from 1970 onwards, when records were collected systematically and are expected to be more complete.
 5. **Route:** the models of Objectives 1 and 4 are refitted with the route variables (`stdrte`, `comrte`) added, among expeditions with known route information.
@@ -352,13 +347,14 @@ The analyses will be done in R (packages for reading dBASE files, generalised li
 5. **Non-independence of observations.** Climbers on the same expedition share weather, route, leadership and logistics, and expeditions on the same peak share its hazards. The methods used (grouped data splitting, random effects and clustered standard errors) address the clustering by expedition but not fully the clustering by peak.
 6. **Rare events.** Deaths are rare, so estimates of death rates and their trends are imprecise, particularly for subgroups and for periods with few expeditions.
 7. **Selection in Objective 4.** Time to summit is defined only for expeditions that reached the summit, so the model does not apply to unsuccessful expeditions. Dates of arrival at base camp and of the summit may also be missing for some expeditions.
-8. **Flexible models.** The support vector machine and the neural network do not provide directly interpretable parameters. Permutation importance summarises their behaviour but does not fully describe how they reach their predictions. The support vector machine does not estimate probabilities, so its calibration is not assessed. If it were chosen as the final model, only its discrimination and classification performance would be reported.
+8. **Flexible models.** The support vector machine and the neural network do not provide directly interpretable parameters. The support vector machine does not estimate probabilities. If it were chosen as the final model, only its discrimination and classification performance would be reported.
 9. **Missing data.** Some variables may be incompletely recorded. If the data are not missing completely at random, complete-case estimates may be biased.
 10. **Data extraction and decoding.** The original database stores many fields as codes. Errors in extracting or decoding these fields could cause misclassification. Decoding is checked against the database documentation.
 11. **Data quality and reporting bias.** Historical records, particularly from before systematic recording began, may be incomplete or inaccurate. Summit claims are partly self-reported, and some are disputed. Deaths of hired staff may have been recorded less completely in earlier periods.
 12. **Choice of performance threshold.** The 0.80 threshold for good discrimination is a common convention but is arbitrary. A model with lower discrimination may still be useful, depending on its intended use.
 13. **Generalisability.** The findings apply to expeditions in the Nepal Himalaya and may not generalise to other mountain ranges.
 14. **Backward elimination.** The binomial GLM keeps only predictors that are significant in the training set. Odds ratios of the kept predictors may be further from 1, and their confidence intervals narrower, than they would be without this selection, because the same data are used to choose and to estimate them.
+15. **Calibration.** The agreement between predicted probabilities and observed success rates is not assessed.
 
 ------------------------------------------------------------------------
 

@@ -1,0 +1,319 @@
+---
+title: "Reaching the Summit and Returning Alive"
+subtitle: "Prediction and temporal trends of summit success and mortality on Nepal Himalaya expeditions, 1950–2025"
+author: "Hsiang-Chi Wang, Michael Engel, Leonie Müller"
+date: today
+date-format: "DD MMMM YYYY"
+lang: en-GB
+format:
+  html:
+    theme: flatly
+    grid:
+      sidebar-width: 260px
+      body-width: 900px
+      margin-width: 60px
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "Code"
+    code-tools:
+      source: false
+    css: [report_style.css, report_print.css]
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+<!-- FINAL REPORT. Limit: 30 pages. Page targets: introduction and data 2, descriptive
+     analysis 4, Objective 1 6, Objectives 2 to 4 5 each, everything else 3.
+     Page count: render this file, open the .html in a browser and look at the print
+     preview (A4). Folded code is not printed.
+
+     Objectives 2 to 4 hold instructions for their authors. Write your text in this
+     file, under the headings of your chapter. -->
+
+```{r final-setup}
+#| include: false
+library(here)
+here::i_am("Scripts/helpers.R")   # paths start at the project folder
+library(knitr)
+source(here("Scripts", "helpers.R"))
+opts_chunk$set(python.reticulate = FALSE)   # Python code is shown, not run
+options(report.number = NULL)   # start the numbers of tables and figures again
+```
+
+<!-- Introduction and data (chapters 1 and 2): target length 2 pages, title included.
+     Text from the study protocol, Sections 1 to 3. -->
+
+# Introduction {#intro}
+
+Climbing in the Nepal Himalaya has changed greatly over the last decades. Commercial guiding has become common, supplemental oxygen is widely used, and many teams are supported by hired high-altitude staff. On Mount Everest, the share of first-time climbers who reached the summit roughly doubled between 1990–2005 and 2006–2019, while the death rate stayed at about 1% [[1]](#ref-1). Summit success on Everest declines with age from about 40 years onwards, and men and women have similar success rates [[2]](#ref-2). Most deaths above 8000 m occur during the descent from the summit [[3]](#ref-3), and hired staff die in other circumstances than paying members, mostly from hazards such as avalanches while they prepare the route [[4]](#ref-4).
+
+Most of this evidence comes from Everest or the highest peaks, and it describes associations rather than predicting outcomes. Three questions remain open across all peaks of the Nepal Himalaya: whether a climber's chance of reaching the summit can be predicted, whether success has increased for all groups of climbers, and whether higher success has come at the price of more deaths. We study these questions with the **Himalayan Database** [[5]](#ref-5), and also ask whether expeditions now reach the summit faster.
+
+```{r intro-objectives, echo=FALSE}
+nice_table(data.frame(
+  Objective = c("1 (primary)", "2", "3", "4"),
+  Question = c("Can summit success of expedition members be predicted?",
+               "How has the probability of summit success changed over time, and for whom?",
+               "How has the death rate changed over time, for members and hired staff?",
+               "Which factors are associated with the days from base camp to summit?"),
+  `Unit of analysis` = c("Climber", "Climber", "Expedition", "Expedition"),
+  Models = c("Logistic regression, GAM, SVM, neural network", "Binomial GAM", "Poisson GLM",
+             "Linear model, GAM"),
+  Chapter = 3:6, check.names = FALSE),
+  caption = "<strong>Table 1.1.</strong> Objectives of the study. GAM: generalised additive model; GLM: generalised linear model; SVM: support vector machine.",
+  align = "lllll")
+```
+
+**Hypothesis of the primary objective.** Predictive performance is measured by the area under the ROC curve (AUC) in the validation set. Good prediction was defined in advance as an AUC above 0.80. The null hypothesis (AUC ≤ 0.80) is tested one-sided at the 5% level. Objectives 2 to 4 are addressed by estimation, without formal hypotheses.
+
+**How to read this report.** Each objective starts with a summary of its outcome, followed by the models and their interpretation. The R code is folded; click **Code** to show it. All confidence intervals (CI) are 95% intervals. The full study design is in the protocol (`documents/himalayan_project_protocol.md`).
+
+# Data {#data}
+
+```{r data-start, include=FALSE}
+start_chapter(alone = 2)   # the descriptive analysis goes on with these numbers
+set_labels(tables = "flow")
+data_flow <- read.csv(here("Analysis data", "flow_of_records.csv"))
+data_n <- function(data, step) {
+  i <- data_flow$data == data & startsWith(data_flow$step, step)
+  stopifnot(sum(i) == 1)
+  fmt_big(data_flow$n_records[i])
+}
+```
+
+## Data source and preparation {#data-source}
+
+The Himalayan Database is a public registry of the expeditions to the peaks of the Nepal Himalaya, maintained by a non-profit organisation. We used the release that covers 1905 to the Autumn–Winter season of 2025. Its three tables contain the expeditions, the climbers of each expedition, and the peaks, and are linked by expedition and peak identifiers. No individual climber is reported here.
+
+The data were prepared in one script (`Scripts/data_clean.R`). Coded fields were decoded, duplicates, identifiers and dates were checked, and new variables were derived, such as team size, the share of hired staff and the years since the first ascent. Rare nationalities, peaks and agencies were combined into "Other".
+
+The study population consists of all expeditions from 1950 onwards. Of `r data_n("expeditions", "All")` recorded expeditions, `r data_n("expeditions", "Expedition year")` met this criterion (`r ref_tab("flow")`). Objectives 1 and 2 include expedition members only, which left `r data_n("climbers", "Obj 1-2: expedition members")` climber records; hired staff enter these analyses as a count per expedition. Objective 3 uses `r data_n("obj3", "Obj 3")` expeditions with at least one recorded person, and Objective 4 the `r data_n("obj4", "Obj 4: summit date")` expeditions that reached the main summit and have recorded dates. For Objective 1, the climbers were divided into a training set (80%) and a validation set (20%), with all climbers of an expedition in the same set.
+
+```{r data-flow, echo=FALSE}
+nice_table(data.frame(
+  `Data set` = c("Expeditions", "", "Climbers", "", "", "", "Objective 3", "Objective 4", ""),
+  Step = c("All records", "Expedition in 1950 or later (**study population**)",
+           "All records", "Expedition in the study population", "Summit outcome recorded",
+           "Expedition members only (**Objectives 1 and 2**)",
+           "Expeditions with at least one recorded member or hired staff",
+           "Expeditions that reached the main summit",
+           "Dates of base camp and summit recorded"),
+  Records = c(data_n("expeditions", "All"), data_n("expeditions", "Expedition year"),
+              data_n("climbers", "All"), data_n("climbers", "Linked"),
+              data_n("climbers", "Obj 1-2: summit"), data_n("climbers", "Obj 1-2: expedition members"),
+              data_n("obj3", "Obj 3"), data_n("obj4", "Obj 4: main"),
+              data_n("obj4", "Obj 4: summit date")), check.names = FALSE) |>
+  transform(Step = gsub("[*][*](.*?)[*][*]", "<strong>\\1</strong>", Step)) |>
+  setNames(c("Data set", "Step", "Records")),
+  caption = tab_cap("Records that remain after each step of the data preparation.", "flow"),
+  align = "llr", escape = FALSE)
+```
+
+```{r final-descriptive, echo=FALSE}
+include_chapter("01_descriptive.qmd")
+```
+
+```{r final-obj1, echo=FALSE}
+include_chapter("02_obj1_summit_success.qmd")
+```
+
+```{r teammate-instructions, include=FALSE}
+# Writes the instruction box of Objectives 2 to 4 (delete when all three are done)
+teammate_instructions <- function(n, content, note, script, figure, table) {
+  obj <- paste0("obj", n)
+  fence <- strrep("`", 3)
+  code <- function(...) paste0("\n", strrep("`", 4), "\n", paste(..., sep = "\n"), "\n", strrep("`", 4), "\n")
+  knitr::asis_output(paste0(
+    "::: {.todo}\n**How to add this chapter.** Delete this box (the code block `", obj,
+    "-instructions`) when the chapter is finished.\n\n**What the chapter needs (at most 5 pages):** ", content, "\n\n",
+    "**1. Run your Python script first.** Save every table as `.csv` and every figure as `.png` (7.5 inches wide, 300 dpi) in `Reports/", obj, "/`. ",
+    "The report only reads these files. It does not run Python, so nobody needs Python to render it. Give the columns readable names, and save decades as text (`1950s`), because the number 1950 is printed as 1'950. ", note, "\n\n",
+    "**2. List your tables and figures** by a short name in the block `", obj, "-start`, in the order of the page. They then get their numbers.\n",
+    code(sprintf('set_labels(tables = c("%s-table"), figures = c("%s-figure"))', obj, obj)),
+    "\n**3. Add a table and a figure** by copying these blocks. Change the file names, the captions and the names in the last position.\n",
+    code(paste0(fence, "{r ", obj, "-table-1, echo=FALSE}"),
+         sprintf('nice_table(read_result("%s", "%s"),', obj, table),
+         sprintf('           caption = tab_cap("Caption of the table.", "%s-table"))', obj), fence, "",
+         paste0(fence, "{r ", obj, '-figure-1, echo=FALSE, out.width="100%", fig.cap=fig_cap("Caption of the figure.", "', obj, '-figure")}'),
+         sprintf('include_graphics(figure_path("%s", "%s"))', obj, figure), fence),
+    "\n**4. Write the results in paragraphs above the table or figure,** and link to it:\n",
+    code(sprintf('The rate fell over time (`r ref_tab("%s-table")` and `r ref_fig("%s-figure")`).', obj, obj)),
+    "\n**5. Show your Python code** in a folded block. It is shown, not run. Give the first and last line of the part to show.\n",
+    code(paste0(fence, "{python ", obj, '-code-1, code=readLines(here("Scripts", "', script, '"), warn=FALSE)[1:40], eval=FALSE}'), fence),
+    "\n**6. Add your part** to the [main results](#main-results), [limitations](#limitations), [use of generative AI](#use-of-generative-ai), [software](#software) and [references](#references).\n",
+    ":::\n"))
+}
+```
+
+# Objective 2: Trends in summit success {#obj2}
+
+*Author: to be added*
+
+```{r obj2-start, include=FALSE}
+start_chapter(alone = 4)   # tables and figures are numbered 4.1, 4.2, ...
+```
+
+```{r obj2-instructions, echo=FALSE}
+teammate_instructions(
+  2, script = "obj2_success_trend.py", figure = "obj2_success_by_year", table = "obj2_success_by_decade",
+  content = "how summit success changed over time, and whether the trend differs by age group and sex. The model is a binomial GAM with a smooth function of calendar year (protocol, Section 5.5).",
+  note = "Use `Analysis data/climbers.rds`. Please also save the estimated probability per calendar year as `Reports/obj2/obj2_predicted_success_by_year.csv` (columns `year`, `prob`, `lower`, `upper`), because Objective 3 compares it with the death rate.")
+```
+
+## Summary of the outcome {#obj2-summary}
+
+*Climbers, summits and crude success (%) by decade, also by age group and sex.*
+
+## Models {#obj2-models}
+
+*State who took the lead on this model. Describe the model briefly, then its results, with odds ratios instead of coefficients.*
+
+## Interpretation {#obj2-interpretation}
+
+## Limitations {#obj2-limitations}
+
+## Conclusions {#obj2-conclusions}
+
+# Objective 3: Trends in mortality {#obj3}
+
+*Author: to be added*
+
+```{r obj3-start, include=FALSE}
+start_chapter(alone = 5)   # tables and figures are numbered 5.1, 5.2, ...
+```
+
+```{r obj3-instructions, echo=FALSE}
+teammate_instructions(
+  3, script = "obj3_mortality.py", figure = "obj3_death_rate_trend", table = "obj3_rates_by_decade",
+  content = "how the death rate changed over time for members and hired staff, compared with the trend in summit success. The model is a Poisson GLM with the number of people at risk as offset (protocol, Section 5.6).",
+  note = "Please run `obj3_mortality.py` again with the current `Analysis data/expeditions.rds` (1950 to 2025), so that all chapters use the same data.")
+```
+
+## Summary of the outcome {#obj3-summary}
+
+*Deaths, people at risk and crude death rate by decade, for members and hired staff; deaths per 100 summits.*
+
+## Models {#obj3-models}
+
+*State who took the lead on this model. Describe the model briefly, then its results, with rate ratios instead of coefficients.*
+
+## Interpretation {#obj3-interpretation}
+
+## Limitations {#obj3-limitations}
+
+## Conclusions {#obj3-conclusions}
+
+# Objective 4: Time to summit {#obj4}
+
+*Author: to be added*
+
+```{r obj4-start, include=FALSE}
+start_chapter(alone = 6)   # tables and figures are numbered 6.1, 6.2, ...
+```
+
+```{r obj4-instructions, echo=FALSE}
+teammate_instructions(
+  4, script = "obj4_time_to_summit.py", figure = "obj4_adjusted_days_by_year", table = "obj4_time_by_decade",
+  content = "which factors are associated with the days from base camp to summit. The models are a linear model and a GAM (protocol, Section 5.7).",
+  note = "Please run `obj4_time_to_summit.py` again with the current `Analysis data/expeditions.rds` (1950 to 2025), so that all chapters use the same data.")
+```
+
+## Summary of the outcome {#obj4-summary}
+
+*Time to summit in days: n (missing), mean, median, Q1, Q3, minimum and maximum, overall and by decade.*
+
+## Models {#obj4-models}
+
+*State who took the lead on each model. Describe the models briefly, then their results.*
+
+## Interpretation {#obj4-interpretation}
+
+## Limitations {#obj4-limitations}
+
+## Conclusions {#obj4-conclusions}
+
+# Overall conclusions and limitations {#conclusions}
+
+```{r final-conclusions, include=FALSE}
+# Text on Objective 1, from its saved results
+final_test <- read_result("obj1", "obj1_primary_test")
+final_sens <- read_result("obj1", "obj1_sensitivity")
+final_auc  <- read_result("obj1", "obj1_auc")
+final_imp  <- read_result("obj1", "obj1_permutation_importance")
+final_names <- c(GLM = "logistic regression", GAM = "GAM", SVM = "SVM", "Neural network" = "neural network")
+final_row  <- final_auc[final_auc$final_model, ]
+final_glm  <- final_auc$auc[final_auc$model == "GLM"]
+final_reg  <- if (final_test$final_model %in% c("GLM", "GAM")) final_test$final_model else "GAM"
+final_noox <- final_sens[final_sens$analysis == "Without oxygen use" & final_sens$model == final_reg, ]
+final_with <- final_sens[final_sens$analysis == "Main analysis" & final_sens$model == final_reg, ]
+final_top  <- unique(final_imp$predictor[final_imp$rank == 1])
+```
+
+## Main results {#main-results}
+
+**Study population.** The data describe mainly recent, small expeditions to high and often-climbed peaks. Values were missing mostly in the early years, and the training and validation sets were similar ([descriptive analysis](#descriptive)).
+
+**Objective 1.** Summit success of expedition members was predicted by the `r final_names[[final_test$final_model]]` with an AUC of `r est_ci(final_row$auc, final_row$lower, final_row$upper, 3)` in the validation set. The hypothesis of an AUC above 0.80, the limit for good prediction, was `r if (final_test$reject_h0) "supported" else "not supported"`. `r if (max(final_auc$auc) - final_glm < 0.02) "The more flexible models added little to the logistic regression." else "The more flexible models performed better than the logistic regression."` `r if (length(final_top) == 1) paste(final_top, "was the most important predictor in all four models.") else ""` Without oxygen use, which is only known during the expedition, the AUC of the `r final_names[[final_reg]]` `r if (final_noox$upper < final_with$lower) "fell to" else "was"` `r sprintf("%.3f", final_noox$auc)`. `r if (final_noox$upper < final_with$lower) "The model therefore explains who succeeded better than it could predict success before departure" else "The model could therefore also be applied before departure"` ([Chapter 3](#obj1)).
+
+**Objective 2.** *(To be added by the author.)*
+
+**Objective 3.** *(To be added by the author.)*
+
+**Objective 4.** *(To be added by the author.)*
+
+## Limitations {#limitations}
+
+The registry does not record several factors that probably influence the outcomes, such as fitness, acclimatisation, previous experience and the weather on the summit day. Historical records may be incomplete, and some summit claims are self-reported or disputed. Values were missing mainly in the early years, and records with a missing value were removed, so the results describe recent decades better than early ones. All results are associations and should not be interpreted as causal effects. This applies in particular to oxygen use, which depends on how high a climber gets.
+
+The prediction model of Objective 1 was validated on expeditions from the same registry. Its performance in future seasons or in other mountain ranges is not known. The limit of 0.80 for a good AUC is a convention.
+
+*(Main limitations of Objectives 2 to 4: to be added by the authors.)*
+
+## Use of generative AI {#use-of-generative-ai}
+
+::: {.todo}
+**All.** This paragraph is required. Hsiang-Chi: added. Authors of Objectives 2 to 4: please add yours.
+:::
+
+For the descriptive analysis and Objective 1, generative AI (Claude) was used to write and revise the R code, to design tables and figures, and to draft and edit the text of the report. The choice of predictors, the grouping rules, the handling of missing values and the structure of the report were decided by the author, who also ran the analysis. 
+
+# Software {#software}
+
+```{r final-software, include=FALSE}
+final_pkg <- function(p) if (requireNamespace(p, quietly = TRUE)) paste(p, packageVersion(p)) else p
+```
+
+The descriptive analysis and Objective 1 were carried out in `r R.version$version.string`. The GAM was fitted with `r final_pkg("mgcv")` [[6]](#ref-6), the SVM with `r final_pkg("e1071")` [[7]](#ref-7) and the neural network with `r final_pkg("nnet")` [[8]](#ref-8). Confusion matrices were calculated with `r final_pkg("caret")` [[9]](#ref-9), ROC curves and the confidence intervals of the AUC by DeLong's method [[10]](#ref-10) with `r final_pkg("pROC")` [[11]](#ref-11), and standard errors clustered by expedition with `r final_pkg("sandwich")` [[12]](#ref-12). *(Python version and packages of Objectives 2 to 4: to be added by the authors.)*
+
+# References {#references}
+
+::: {style="font-size: 0.9em;"}
+[[1]]{#ref-1} Huey RB, Carroll C, Salisbury R, Wang JL. Mountaineers on Mount Everest: effects of age, sex, experience, and crowding on rates of success and death. *PLoS One*. 2020;15(8):e0236919. <https://doi.org/10.1371/journal.pone.0236919>
+
+[[2]]{#ref-2} Huey RB, Salisbury R, Wang JL, Mao M. Effects of age and gender on success and death of mountaineers on Mount Everest. *Biol Lett*. 2007;3(5):498–500. <https://pmc.ncbi.nlm.nih.gov/articles/PMC2391200/>
+
+[[3]]{#ref-3} Firth PG, Zheng H, Windsor JS, et al. Mortality on Mount Everest, 1921–2006: descriptive study. *BMJ*. 2008;337:a2654. <https://doi.org/10.1136/bmj.a2654>
+
+[[4]]{#ref-4} Dodge RE, Zheng H, Windsor JS, et al. Updates to mortality on Mount Everest: 1921–2024. Author accepted manuscript. <https://knowledge.lancashire.ac.uk/id/eprint/59218/>
+
+[[5]]{#ref-5} The Himalayan Database: The Expedition Archives of Elizabeth Hawley. Release covering 1905 to Autumn–Winter 2025. <https://himalayandatabase.com>
+
+[[6]]{#ref-6} Wood SN. *Generalized Additive Models: An Introduction with R*. 2nd ed. Boca Raton, FL: CRC Press; 2017. <https://doi.org/10.1201/9781315370279>
+
+[[7]]{#ref-7} Meyer D, Dimitriadou E, Hornik K, Weingessel A, Leisch F. e1071: Misc Functions of the Department of Statistics, Probability Theory Group (Formerly: E1071), TU Wien. R package. <https://CRAN.R-project.org/package=e1071>
+
+[[8]]{#ref-8} Venables WN, Ripley BD. *Modern Applied Statistics with S*. 4th ed. New York: Springer; 2002.
+
+[[9]]{#ref-9} Kuhn M. Building predictive models in R using the caret package. *J Stat Softw*. 2008;28(5):1–26. <https://doi.org/10.18637/jss.v028.i05>
+
+[[10]]{#ref-10} DeLong ER, DeLong DM, Clarke-Pearson DL. Comparing the areas under two or more correlated receiver operating characteristic curves: a nonparametric approach. *Biometrics*. 1988;44(3):837–845. <https://doi.org/10.2307/2531595>
+
+[[11]]{#ref-11} Robin X, Turck N, Hainard A, et al. pROC: an open-source package for R and S+ to analyze and compare ROC curves. *BMC Bioinformatics*. 2011;12:77.
+
+[[12]]{#ref-12} Zeileis A, Köll S, Graham N. Various versatile variances: an object-oriented implementation of clustered covariances in R. *J Stat Softw*. 2020;95(1):1–36. <https://doi.org/10.18637/jss.v095.i01>
+:::

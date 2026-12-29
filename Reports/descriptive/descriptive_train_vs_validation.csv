@@ -1,0 +1,16 @@
+"variable","statistic","training","validation","smd"
+"Age (years)","Median (Q1–Q3)","38 (31–47)","37 (31–46)",0.0302362357521464
+"Calendar year","Median (Q1–Q3)","2006 (1993–2016)","2005 (1991–2015)",0.0648392761020706
+"Team members (without hired staff)","Median (Q1–Q3)","9 (6–14)","9 (6–14)",0.0348625196006098
+"Hired staff","Median (Q1–Q3)","3 (1–8)","3 (1–8)",0.023588376292858
+"Peak height (m)","Median (Q1–Q3)","8163 (7126–8586)","8163 (7074–8586)",0.0227776216417104
+"Years since first ascent","Median (Q1–Q3)","46 (31–58)","45 (27–57)",0.0748723098426308
+"Sex","Male (%)","86.7","86.9",0.00712490286331961
+"Role","Member (%)","81.4","81.1",0.00837102925088209
+"Oxygen use","Not used, or not used while climbing or sleeping (%)","79.0","80.2",0.0301778688066131
+"Nationality","Other (%)","14.3","14.9",0.046574134604659
+"Calendar period","2010-2019 (%)","25.0","22.8",0.0712937087125227
+"Season","Autumn (%)","51.3","48.0",0.0644455994965512
+"Host country","Nepal (%)","80.0","81.4",0.0346818166636385
+"Standard route","Yes (%)","62.4","62.3",0.00300662835261296
+"Commercial route","Yes (%)","64.5","68.1",0.0742609560508039

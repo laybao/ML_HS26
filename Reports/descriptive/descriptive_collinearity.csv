@@ -1,0 +1,13 @@
+"predictor","vif","strongest","correlation"
+"Peak height (m)",2.98381681936963,"Years since first ascent",0.356387759901857
+"Years since first ascent",2.81007332715403,"Calendar year",0.774229476207956
+"Calendar year",2.56315116632404,"Years since first ascent",0.774229476207956
+"Hired staff",2.12583196002633,"Team members (without hired staff)",0.542327306785341
+"Team members (without hired staff)",1.83369589043382,"Hired staff",0.542327306785341
+"Oxygen use",1.27634889586392,,
+"Age (years)",1.23087556438395,"Calendar year",0.341310743640798
+"Host country",1.15790147913558,,
+"Season",1.14822648472683,,
+"Role",1.08737607586612,,
+"Sex",1.0499769524111,,
+"Nationality",1.02875247773989,,

@@ -1,0 +1,20 @@
+"height","oxygen","climbers","percent_of_height","success_percent"
+"Below 7000 m","Not used, or not used while climbing or sleeping",13558,99.4936523079181,42.845552441363
+"Below 7000 m","Sleeping only",2,0.014676744698026,50
+"Below 7000 m","Climbing only",27,0.198136053423351,92.5925925925926
+"Below 7000 m","Not known (removed)",40,0.29353489396052,15
+"7000-7999 m","Not used, or not used while climbing or sleeping",10693,97.4216472303207,21.8928270831385
+"7000-7999 m","Sleeping only",48,0.43731778425656,77.0833333333333
+"7000-7999 m","Climbing only",56,0.510204081632653,64.2857142857143
+"7000-7999 m","Sleeping and climbing",7,0.0637755102040816,100
+"7000-7999 m","Not known (removed)",172,1.56705539358601,12.7906976744186
+"8000-8799 m","Not used, or not used while climbing or sleeping",13507,69.6237113402062,18.9901532538684
+"8000-8799 m","Sleeping only",118,0.608247422680412,27.1186440677966
+"8000-8799 m","Climbing only",3571,18.4072164948454,83.1699803976477
+"8000-8799 m","Sleeping and climbing",796,4.10309278350515,84.5477386934673
+"8000-8799 m","Not known (removed)",1408,7.25773195876289,5.04261363636364
+"8800 m and above (Everest)","Not used, or not used while climbing or sleeping",5352,38.0248667850799,2.65321375186846
+"8800 m and above (Everest)","Sleeping only",166,1.17939609236234,12.0481927710843
+"8800 m and above (Everest)","Climbing only",2182,15.5026642984014,78.6892758936755
+"8800 m and above (Everest)","Sleeping and climbing",4503,31.9928952042629,74.3060182100822
+"8800 m and above (Everest)","Not known (removed)",1872,13.3001776198934,0.534188034188034

@@ -1,0 +1,399 @@
+---
+title: "Reaching the Summit and Returning Alive"
+subtitle: "Objective 1: Prediction of summit success"
+author: "Hsiang-Chi Wang"
+date: today
+date-format: "DD MMMM YYYY"
+lang: en-GB
+format:
+  html:
+    theme: flatly
+    grid:
+      sidebar-width: 260px
+      body-width: 900px
+      margin-width: 60px
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    number-sections: true
+    number-offset: 2
+    code-fold: true
+    code-summary: "Code"
+    code-tools:
+      source: false
+    css: report_style.css
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+<!-- This file presents saved results. Run Scripts/02_obj1_summit_success.R first:
+     it does the analysis and writes the tables and figures read here. The code
+     shown under "Code" is taken from the script and is not run again. -->
+
+```{r o1-setup}
+#| include: false
+library(here)
+here::i_am("Scripts/helpers.R")   # paths start at the project folder
+library(knitr)
+source(here("Scripts", "helpers.R"))
+start_chapter(alone = 3)   # numbers of tables and figures
+set_labels(tables = c("o1-data", "o1-cm-glm", "o1-gam-or", "o1-cm-gam", "o1-svm",
+                      "o1-cm-svm", "o1-cm-nn", "o1-comparison", "o1-sensitivity"),
+           figures = c("o1-continuous", "o1-categorical", "o1-or", "o1-gam",
+                       "o1-svm", "o1-nn", "o1-roc"))
+o1_res <- function(name) read_result("obj1", paste0("obj1_", name))
+o1_data    <- o1_res("analysis_data")
+o1_success <- o1_res("success_by_group")
+o1_elim    <- o1_res("glm_elimination")
+o1_or      <- o1_res("glm_odds_ratios")
+o1_gam_or  <- o1_res("gam_odds_ratios")
+o1_gam_fit <- o1_res("gam_fit")
+o1_tuning  <- o1_res("cv_tuning")
+o1_cv      <- o1_res("cv_comparison")
+o1_svm     <- o1_res("svm_summary")
+o1_nn      <- o1_res("nn_summary")
+o1_aucs    <- o1_res("auc")
+o1_test    <- o1_res("primary_test")
+o1_conf    <- o1_res("classification")
+o1_imp     <- o1_res("permutation_importance")
+o1_sens    <- o1_res("sensitivity")
+o1_curves  <- o1_res("gam_smooth_curves")
+o1_smooth  <- o1_res("gam_smooths")
+o1_areas   <- o1_res("svm_areas")
+
+# All numbers and most conclusions in the text below come from the result files,
+# so the text changes with the results.
+o1_f3   <- function(x) sprintf("%.3f", x)
+o1_pct  <- function(x) sprintf("%.1f", 100 * x)
+o1_and  <- function(x) {   # "a, b and c"
+  if (length(x) < 2) x else paste(paste(head(x, -1), collapse = ", "), "and", tail(x, 1))
+}
+o1_long <- c(GLM = "logistic regression", GAM = "GAM", SVM = "SVM", "Neural network" = "neural network")
+o1_final <- o1_test$final_model
+o1_fin   <- o1_aucs[o1_aucs$model == o1_final, ]
+o1_fin_ci <- est_ci(o1_fin$auc, o1_fin$lower, o1_fin$upper, 3)
+o1_p <- fmt_p(o1_test$p_one_sided)
+o1_p <- if (o1_test$p_one_sided > 0.99) "p > 0.99" else
+  if (startsWith(o1_p, "<")) paste("p", sub("<", "< ", o1_p)) else paste("p =", o1_p)
+
+# Crude success (%) of one group
+o1_rate <- function(variable, level) {
+  x <- o1_success$success_percent[o1_success$variable == variable & o1_success$level == level]
+  stopifnot(length(x) == 1)
+  sprintf("%.1f%%", x)
+}
+o1_ends <- function(variable) {
+  x <- o1_success$success_percent[o1_success$variable == variable]
+  sprintf("from %.1f%% to %.1f%%", x[1], x[length(x)])
+}
+
+# Backward elimination: names as in the text
+o1_label <- c(age = "age", sex = "sex", nationality = "nationality", role = "role",
+              year = "calendar year", season = "season", host = "host country",
+              totmembers = "team members", tothired = "hired staff", oxygen = "oxygen use",
+              height_km = "peak height", yrs_since_first = "years since first ascent")
+o1_removed <- unname(o1_label[o1_elim$least_significant[o1_elim$removed]])
+
+# Odds ratios in words. Nothing is written for a predictor that was removed.
+o1_or_of <- function(predictor, comparison, tab = o1_or) {
+  tab[tab$predictor == predictor & startsWith(tab$comparison, comparison), ]
+}
+o1_ci <- function(d) sprintf("OR %.2f, 95%% CI %.2f\u2013%.2f", d$or, d$lower_clustered, d$upper_clustered)
+o1_say <- function(predictor, comparison, subject) {   # continuous predictor
+  d <- o1_or_of(predictor, comparison)
+  if (nrow(d) == 0) return("")
+  effect <- if (d$lower_clustered > 1) "was associated with higher odds of success" else
+    if (d$upper_clustered < 1) "was associated with lower odds of success" else
+    "was not clearly associated with success"
+  sprintf("%s %s (%s). ", subject, effect, o1_ci(d))
+}
+o1_say_group <- function(predictor, comparison, subject, reference) {
+  d <- o1_or_of(predictor, comparison)
+  if (nrow(d) == 0) return("")
+  effect <- if (d$lower_clustered > 1) "had higher odds than" else
+    if (d$upper_clustered < 1) "had lower odds than" else "did not differ clearly from"
+  sprintf("%s %s %s (%s). ", subject, effect, reference, o1_ci(d))
+}
+
+# Smooth functions of the GAM in words: where the odds are highest and lowest
+o1_curve_of <- function(predictor, unit, digits = 0, factor = 1) {
+  d <- o1_curves[o1_curves$predictor == predictor, ]
+  if (nrow(d) == 0) return(NULL)
+  at <- function(i) format(round(factor * d$x[i], digits), trim = TRUE)
+  sprintf("%s and %s %s for %s", at(which.max(d$effect)), at(which.min(d$effect)), unit, tolower(predictor))
+}
+o1_curves_text <- o1_and(c(o1_curve_of("Age", "years"), o1_curve_of("Peak height", "m", -2, 1000),
+                           o1_curve_of("Hired staff", "people"), o1_curve_of("Team members", "people"),
+                           o1_curve_of("Years since first ascent", "years")))
+o1_range_of <- tapply(o1_curves$effect, o1_curves$predictor, function(x) max(x) - min(x))
+o1_strongest <- names(which.max(o1_range_of))
+# Do GLM and GAM agree on the direction of the odds ratios shown for both?
+o1_both <- merge(o1_or[o1_or$predictor != "Nationality", ], o1_gam_or, by = c("predictor", "comparison"))
+o1_agree <- all((o1_both$or.x > 1) == (o1_both$or.y > 1))
+
+# Confusion matrix of one model, and its description
+o1_cm_id <- c(GLM = "o1-cm-glm", GAM = "o1-cm-gam", SVM = "o1-cm-svm", "Neural network" = "o1-cm-nn")
+o1_cm_table <- function(m) {
+  d <- o1_conf[o1_conf$model == m, ]
+  nice_table(data.frame(Prediction = c("No summit", "Summit"),
+                        `Observed: no summit` = fmt_big(c(d$tn, d$fp)),
+                        `Observed: summit` = fmt_big(c(d$fn, d$tp)), check.names = FALSE),
+             caption = tab_cap(paste0("Confusion matrix of the ", o1_long[[m]], " (validation set)."), o1_cm_id[[m]]),
+             align = "lrr")
+}
+o1_cm_text <- function(m) {
+  d <- o1_conf[o1_conf$model == m, ]
+  sprintf("In the validation set, the %s correctly identified %s of the %s climbers who reached the summit (sensitivity %s%%) and %s of the %s who did not (specificity %s%%; %s). Overall, %s%% of the predictions were correct.",
+          o1_long[[m]], fmt_big(d$tp), fmt_big(d$tp + d$fn), o1_pct(d$sensitivity),
+          fmt_big(d$tn), fmt_big(d$tn + d$fp), o1_pct(d$specificity), ref_tab(o1_cm_id[[m]]), o1_pct(d$accuracy))
+}
+
+# Permutation importance
+o1_top <- lapply(split(o1_imp, o1_imp$model), function(d) d$predictor[order(d$rank)][1:5])
+o1_first <- unique(vapply(o1_top, `[`, "", 1))
+o1_robust <- setdiff(Reduce(intersect, o1_top), if (length(o1_first) == 1) o1_first)
+o1_imp_text <- paste0(
+  if (length(o1_first) == 1) sprintf("%s was the most important predictor in all four models. ", o1_first) else
+    sprintf("The most important predictor differed between the models (%s). ", tolower(o1_and(o1_first))),
+  if (length(o1_robust) > 0) sprintf("%s %s also among the five most important predictors of every model.", o1_and(c(o1_robust[1], tolower(o1_robust[-1]))), if (length(o1_robust) > 1) "were" else "was"))
+
+# Sensitivity analyses: AUC of one analysis and model
+o1_auc_of <- function(analysis, model) {
+  d <- o1_sens[o1_sens$analysis == analysis & o1_sens$model == model, ]
+  stopifnot(nrow(d) == 1)
+  d
+}
+o1_main_model <- if (o1_final %in% c("GLM", "GAM")) o1_final else "GAM"
+o1_noox <- o1_auc_of("Without oxygen use", o1_main_model)
+o1_with <- o1_auc_of("Main analysis", o1_main_model)
+o1_route0 <- o1_auc_of("Known route, main predictors", o1_main_model)
+o1_route1 <- o1_auc_of("Known route, with route variables", o1_main_model)
+o1_periods <- o1_sens[startsWith(o1_sens$analysis, "Period") & o1_sens$model == o1_main_model, ]
+o1_low  <- o1_periods[which.min(o1_periods$auc), ]
+o1_high <- o1_periods[which.max(o1_periods$auc), ]
+# SVM and neural network: best settings and results of the tuning
+o1_t <- o1_tuning[o1_tuning$model == "SVM (sample)", ]
+o1_t <- o1_t[order(o1_t$kernel, -o1_t$cv_auc), ]
+o1_t <- o1_t[!duplicated(o1_t$kernel), ]
+o1_other <- o1_t[o1_t$kernel != o1_svm$kernel, ]
+o1_nn_t <- o1_tuning[o1_tuning$model == "Neural network", ]
+o1_most_of <- function(x) if (x > 90) "almost all" else if (x > 50) "most" else if (x > 10) "a minority" else "almost none"
+o1_best_cv <- o1_cv$model[which.max(o1_cv$cv_auc)]
+o1_nir <- o1_conf$no_information_rate[1]
+o1_close <- max(o1_aucs$auc) - o1_aucs$auc[o1_aucs$model == "GLM"] < 0.02
+```
+
+# Objective 1: Prediction of summit success {#obj1}
+
+*Author: Hsiang-Chi Wang*
+
+::: {.keybox}
+**Key findings.** The final model was the **`r o1_long[[o1_final]]`**, with an AUC of **`r o1_fin_ci`** in the validation set. The hypothesis that the AUC is greater than 0.80 was **`r if (o1_test$reject_h0) "supported" else "not supported"`** (one-sided `r o1_p`). `r o1_imp_text`
+:::
+
+## Descriptive summary {#o1-descriptive}
+
+The outcome is whether an expedition member reached the main summit. All models used the same twelve predictors: age, sex, nationality, role, calendar year, season, host country, team members, hired staff, oxygen use, peak height and years since first ascent. In contrast to the protocol, team size was divided into members and hired staff, and oxygen use while climbing and sleeping was added.
+
+After removal of climbers with a missing value in a predictor, `r fmt_big(o1_data$complete[o1_data$set == "train"])` climbers remained in the training set and `r fmt_big(o1_data$complete[o1_data$set == "validation"])` in the validation set (`r ref_tab("o1-data")`). Of these, `r sprintf("%.1f", o1_data$success_percent[o1_data$set == "train"])`% and `r sprintf("%.1f", o1_data$success_percent[o1_data$set == "validation"])`% reached the summit. Success was `r if (all(o1_data$success_removed < o1_data$success_percent)) "lower" else "not consistently lower"` among the removed climbers.
+
+```{r o1-code-data, code=script_section("02_obj1_summit_success.R", "Step 1"), eval=FALSE}
+```
+
+```{r o1-data-table, echo=FALSE}
+nice_table(data.frame(Set = c(train = "Training", validation = "Validation")[o1_data$set],
+                      `Climbers` = fmt_big(o1_data$climbers), `Removed` = fmt_big(o1_data$removed),
+                      Analysed = fmt_big(o1_data$complete), Expeditions = fmt_big(o1_data$expeditions),
+                      `Success, analysed (%)` = sprintf("%.1f", o1_data$success_percent),
+                      `Success, removed (%)` = sprintf("%.1f", o1_data$success_removed), check.names = FALSE),
+           caption = tab_cap("Climbers of Objective 1. Removed: missing value in a predictor. Success: share of climbers who reached the summit.", "o1-data"),
+           align = "lrrrrrr")
+```
+
+In the training set, crude success changed `r o1_ends("Calendar year")` between the earliest and the latest fifth of the climbers, and `r o1_ends("Hired staff")` between expeditions without hired staff and those with the most (`r ref_fig("o1-continuous")`). The relation with age, team members and peak height was curved, which supports the comparison of the logistic regression with models that allow curves. The largest difference was found for oxygen use: `r o1_rate("Oxygen use", "Climbing only")` of the climbers with oxygen while climbing only reached the summit, compared with `r o1_rate("Oxygen use", "Not used, or not used while climbing or sleeping")` of those who did not use it for climbing or sleeping (`r ref_fig("o1-categorical")`). Success was also higher on commercial routes (`r o1_rate("Commercial route", "Yes")`) than on other routes (`r o1_rate("Commercial route", "No")`), whereas the differences by sex and role were small.
+
+```{r o1-code-descriptive, code=script_section("02_obj1_summit_success.R", "Descriptive summary"), eval=FALSE}
+```
+
+```{r o1-continuous, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap("Crude summit success by group of each continuous predictor (training set). Groups: fifths of the climbers, four groups for peak height, and groups set by hand for hired staff.", "o1-continuous")}
+include_graphics(figure_path("obj1", "obj1_success_by_continuous"))
+```
+
+```{r o1-categorical, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap("Crude summit success (%) by categorical variable (training set).", "o1-categorical")}
+include_graphics(figure_path("obj1", "obj1_success_by_categorical"))
+```
+
+## Models {#o1-models}
+
+All models were fitted on the training set. The validation set was used only for the final evaluation and for the confusion matrices. A climber was predicted to reach the summit if the predicted probability was at least 0.5.
+
+### Logistic regression {#o1-glm}
+
+Starting with all predictors, the predictor with the largest p-value in the likelihood-ratio test was removed while p ≥ 0.05. This removed `r if (length(o1_removed) == 0) "no predictor" else o1_and(o1_removed)`. The results are reported as odds ratios (OR), the factor by which the odds of reaching the summit are multiplied when the other predictors stay the same.
+
+Oxygen use showed the strongest association with success (`r ref_fig("o1-or")`). `r o1_say_group("Oxygen use", "Climbing only", "Climbers with oxygen while climbing only", "climbers who did not use it")``r o1_say_group("Oxygen use", "Sleeping and climbing", "Climbers with oxygen while sleeping and climbing", "climbers who did not use it")`Part of this association is not an effect of oxygen, because climbers who turn back early never reach the height at which it is used.
+
+`r o1_say("Age", "per", "An increase in age of 10 years")``r o1_say_group("Role", "Leader", "Leaders", "other members")``r o1_say_group("Sex", "Male", "Men", "women")``r o1_say("Team members", "per", "A team with 5 more members")``r o1_say("Hired staff", "per", "One additional hired person")``r o1_say("Peak height", "per", "An increase in peak height of 1000 m")``r o1_say("Years since first ascent", "per", "Every 10 years since the first ascent of the peak")``r o1_say("Calendar year", "per", "An increase of 10 calendar years")`
+
+`r o1_cm_text("GLM")`
+
+```{r o1-code-glm, code=c(script_section("02_obj1_summit_success.R", "Step 2"), "", script_section("02_obj1_summit_success.R", "Step 7a")), eval=FALSE}
+```
+
+```{r o1-glm-cm, echo=FALSE}
+o1_cm_table("GLM")
+```
+
+```{r o1-or, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap("Odds ratios of the logistic regression, with 95% confidence intervals and p-values clustered by expedition. Not used: no oxygen, or not while climbing or sleeping. The model also contains nationality (not shown).", "o1-or")}
+include_graphics(figure_path("obj1", "obj1_glm_odds_ratios"))
+```
+
+### Generalised additive model (GAM) {#o1-gam}
+
+The GAM used the same predictors, but the continuous ones entered as smooth functions, so that their effect can be a curve. `r if (is.na(o1_gam_fit$linear_terms) || o1_gam_fit$linear_terms == "") "All of them required a curve (edf above 1)." else paste0("Terms with an edf of about 1 are straight lines and were refitted as linear: ", tolower(o1_gam_fit$linear_terms), ".")` The model explained `r sprintf("%.1f", o1_gam_fit$deviance_explained)`% of the deviance.
+
+Within the observed range, the odds of success varied most with `r tolower(o1_strongest)` (`r ref_fig("o1-gam")`). The highest and the lowest odds were found at about `r o1_curves_text`. The ends of the curves are based on few climbers and are uncertain. The curve for calendar year shows the effect when the other predictors stay the same; it is not the time trend of summit success, which is the subject of Objective 2. The odds ratios of the categorical predictors `r if (o1_agree) "had the same direction as in the logistic regression" else "mostly agreed with the logistic regression, but not all had the same direction"` (`r ref_tab("o1-gam-or")`).
+
+`r o1_cm_text("GAM")`
+
+```{r o1-code-gam, code=c(script_section("02_obj1_summit_success.R", "Step 3"), "", script_section("02_obj1_summit_success.R", "Step 7b")), eval=FALSE}
+```
+
+```{r o1-gam-curves, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap(sprintf("Smooth functions of the GAM as odds ratios, with 95%% confidence bands (not clustered). An odds ratio of 1 is the average of the curve. edf: effective degrees of freedom; 1 is a straight line, larger values are more curved. Range: 1st to 99th percentile. Deviance explained by the model: %.1f%%.", o1_gam_fit$deviance_explained), "o1-gam")}
+include_graphics(figure_path("obj1", "obj1_gam_smooths"))
+```
+
+```{r o1-gam-or, echo=FALSE}
+o1_g <- o1_gam_or[o1_gam_or$predictor != "Nationality", ]
+o1_g <- data.frame(Comparison = paste0(o1_g$predictor, ": ", o1_g$comparison),
+                   `OR (95% CI)` = est_ci(o1_g$or, o1_g$lower, o1_g$upper), p = fmt_p(o1_g$p), check.names = FALSE)
+# two comparisons per row, to save space
+o1_half <- ceiling(nrow(o1_g) / 2)
+o1_g <- rbind(o1_g, data.frame(Comparison = "", `OR (95% CI)` = "", p = "", check.names = FALSE))
+nice_table(cbind(o1_g[1:o1_half, ], o1_g[o1_half + 1:o1_half, ]),
+           caption = tab_cap("Odds ratios of the other predictors in the GAM (confidence intervals not clustered; nationality not shown).", "o1-gam-or"),
+           align = "lrrlrr")
+```
+
+```{r o1-gam-cm, echo=FALSE}
+o1_cm_table("GAM")
+```
+
+### Support vector machine (SVM) {#o1-svm}
+
+The SVM was fitted with a linear kernel (a flat boundary between the two groups) and with a radial kernel (a curved boundary). The settings were tuned by cross-validation on samples of 10’000 climbers, to limit the computing time.
+
+The `r o1_svm$kernel` kernel gave the better result, with a cross-validated AUC of `r o1_f3(o1_t$cv_auc[o1_t$kernel == o1_svm$kernel])` compared with `r o1_f3(o1_other$cv_auc)` for the `r o1_other$kernel` kernel (`r ref_tab("o1-svm")`). In the final fit, `r fmt_big(o1_svm$support_vectors)` of `r fmt_big(o1_svm$climbers)` climbers were support vectors, that is, they lie near the boundary or on its wrong side. `r if (o1_svm$support_vectors / o1_svm$climbers > 1/3) "This large share shows that the two groups overlap strongly." else "This small share shows that the two groups are separated fairly well."` For an otherwise typical climber, the SVM predicted success for `r o1_most_of(o1_areas$summit_percent[o1_areas$panel == "Not used"])` of the combinations of year and peak height without oxygen, and for `r o1_most_of(o1_areas$summit_percent[o1_areas$panel != "Not used"])` of them with oxygen while sleeping and climbing (`r ref_fig("o1-svm")`).
+
+`r o1_cm_text("SVM")`
+
+```{r o1-code-svm, code=script_section("02_obj1_summit_success.R", "Step 7c"), eval=FALSE}
+```
+
+```{r o1-svm-table, echo=FALSE}
+nice_table(data.frame(Kernel = o1_t$kernel, Cost = as.character(o1_t$cost),
+                      Gamma = ifelse(is.na(o1_t$gamma), "\u2013", as.character(o1_t$gamma)),
+                      `CV AUC` = o1_f3(o1_t$cv_auc), SE = o1_f3(o1_t$cv_se),
+                      `Support vectors, final fit` = ifelse(o1_t$kernel == o1_svm$kernel,
+                        sprintf("%s of %s climbers", fmt_big(o1_svm$support_vectors), fmt_big(o1_svm$climbers)), "\u2013"),
+                      check.names = FALSE),
+           caption = tab_cap("Best setting of each kernel in the cross-validation. The better kernel was then fitted on all training climbers.", "o1-svm"),
+           align = "lrrrrr")
+```
+
+```{r o1-svm-plot, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap("Classification by the SVM for two predictors, in two oxygen groups. Areas: predicted class with the other predictors at their median or most frequent value. Points: random training climbers with their own values, so a point in an area of the other colour can still be classified correctly.", "o1-svm")}
+include_graphics(figure_path("obj1", "obj1_svm_classification"))
+```
+
+```{r o1-svm-cm, echo=FALSE}
+o1_cm_table("SVM")
+```
+
+### Neural network {#o1-nn}
+
+The network has one hidden layer and returns a probability. The number of hidden units and the weight decay, which keeps the weights small and limits overfitting, were tuned by cross-validation.
+
+The best network had `r o1_nn$hidden_units` hidden units and a decay of `r o1_nn$decay` (`r ref_fig("o1-nn")`). The cross-validated AUC differed by `r if (diff(range(o1_nn_t$cv_auc)) < 0.02) "less than 0.02" else "0.02 or more"` between all settings, so the size of the network `r if (diff(range(o1_nn_t$cv_auc)) < 0.02) "had little influence" else "mattered"`. The weights cannot be interpreted like odds ratios; the contribution of the predictors is therefore described by the permutation importance ([model comparison](#o1-comparison)).
+
+`r o1_cm_text("Neural network")`
+
+```{r o1-code-nn, code=script_section("02_obj1_summit_success.R", "Step 7d"), eval=FALSE}
+```
+
+```{r o1-nn-figure, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap(sprintf("Neural network. Left: tuning by cross-validation. Right: the chosen network with %d inputs, %d hidden units and %s weights; thicker lines are larger weights. The inputs for nationality and the bias terms are not drawn.", o1_nn$inputs, o1_nn$hidden_units, fmt_big(o1_nn$weights)), "o1-nn")}
+include_graphics(figure_path("obj1", "obj1_neural_network"))
+```
+
+```{r o1-nn-cm, echo=FALSE}
+o1_cm_table("Neural network")
+```
+
+## Model comparison {#o1-comparison}
+
+The models were compared by ten-fold cross-validation in the training set, with the same folds for all models. According to the protocol, the logistic regression, then the GAM, is preferred if its AUC is within 0.01 of the best, because its results can be explained.
+
+The `r o1_long[[o1_best_cv]]` had the highest cross-validated AUC (`r o1_f3(max(o1_cv$cv_auc))`; `r ref_tab("o1-comparison")`). `r if (o1_final == o1_best_cv) "It was chosen as the final model" else sprintf("The %s (%s) was chosen as the final model by the rule above", o1_long[[o1_final]], o1_f3(o1_cv$cv_auc[o1_cv$model == o1_final]))`, before the validation set was used. In the validation set, its AUC was `r o1_fin_ci`. The AUC of the four models lay between `r o1_f3(min(o1_aucs$auc))` and `r o1_f3(max(o1_aucs$auc))`, and the ROC curves `r if (diff(range(o1_aucs$auc)) < 0.03) "were almost identical" else "differed slightly"` (`r ref_fig("o1-roc")`). Accuracy ranged from `r o1_pct(min(o1_conf$accuracy))`% to `r o1_pct(max(o1_conf$accuracy))`%, compared with `r o1_pct(o1_nir)`% if the more frequent outcome were always predicted. `r o1_imp_text`
+
+```{r o1-code-comparison, code=c(script_section("02_obj1_summit_success.R", "Step 4"), "", script_section("02_obj1_summit_success.R", "Step 5"), "", script_section("02_obj1_summit_success.R", "Step 6"), "", script_section("02_obj1_summit_success.R", "Step 8")), eval=FALSE}
+```
+
+```{r o1-roc, echo=FALSE, out.width="100%", fig.align="center", fig.cap=fig_cap("ROC curves (left) and permutation importance (right) in the validation set. Importance: decrease in AUC when the values of one predictor are shuffled, mean of 10 repetitions.", "o1-roc")}
+include_graphics(figure_path("obj1", "obj1_roc_importance"))
+```
+
+```{r o1-comparison-table, echo=FALSE}
+o1_i <- match(o1_aucs$model, o1_cv$model)
+o1_k <- match(o1_aucs$model, o1_conf$model)
+o1_most <- if (sum(o1_conf[1, c("tp", "fn")]) > sum(o1_conf[1, c("tn", "fp")])) "summit" else "no summit"
+nice_table(rbind(
+  data.frame(Model = paste0(o1_aucs$model, ifelse(o1_aucs$final_model, " (final)", "")),
+             `CV AUC (SE)` = sprintf("%.3f (%.3f)", o1_cv$cv_auc[o1_i], o1_cv$cv_se[o1_i]),
+             `Validation AUC (95% CI)` = est_ci(o1_aucs$auc, o1_aucs$lower, o1_aucs$upper, 3),
+             `Bootstrap CI` = sprintf("%.3f\u2013%.3f", o1_aucs$boot_lower, o1_aucs$boot_upper),
+             `Accuracy (%)` = o1_pct(o1_conf$accuracy[o1_k]),
+             `Sensitivity (%)` = o1_pct(o1_conf$sensitivity[o1_k]),
+             `Specificity (%)` = o1_pct(o1_conf$specificity[o1_k]), check.names = FALSE),
+  data.frame(Model = paste0("Always \u201c", o1_most, "\u201d"), `CV AUC (SE)` = "", `Validation AUC (95% CI)` = "0.500",
+             `Bootstrap CI` = "", `Accuracy (%)` = o1_pct(o1_nir),
+             `Sensitivity (%)` = if (o1_most == "summit") "100.0" else "0.0",
+             `Specificity (%)` = if (o1_most == "summit") "0.0" else "100.0", check.names = FALSE)),
+  caption = tab_cap("Comparison of the models. GLM: logistic regression. The 95% CI uses DeLong's method, which treats climbers as independent; the bootstrap draws whole expeditions. Last row: always predicting the more frequent outcome.", "o1-comparison"),
+  align = "lrrrrrr")
+```
+
+## Interpretation {#o1-interpretation}
+
+`r if (o1_test$reject_h0) "The null hypothesis was rejected: summit success can be predicted with an AUC above 0.80 when oxygen use is among the predictors." else "The null hypothesis was not rejected: the data do not show that summit success can be predicted with an AUC above 0.80, even with oxygen use among the predictors."` The more flexible models `r if (o1_close) "added little to the logistic regression, so most of the information in the predictors is captured by simple effects" else "performed better than the logistic regression, so curves and interactions between predictors carry information"`. `r if (all(o1_conf$specificity > o1_conf$sensitivity)) "With a cutoff of 0.5, all models recognised climbers who did not reach the summit better than those who did, because failure was the more frequent outcome." else "With a cutoff of 0.5, the models did not all recognise the same outcome better."`
+
+## Sensitivity analyses {#o1-sensitivity}
+
+The two regression models were refitted without oxygen use, and with the type of route as an additional predictor. The AUC was also calculated within calendar periods.
+
+Without oxygen use, the AUC of the `r o1_long[[o1_main_model]]` `r if (o1_noox$upper < o1_with$lower) "was clearly lower" else "changed little"` (`r o1_f3(o1_noox$auc)` instead of `r o1_f3(o1_with$auc)`; `r ref_tab("o1-sensitivity")`). This result is important because oxygen use is recorded during the expedition and is not known before it. Adding the route `r if (abs(o1_route1$auc - o1_route0$auc) < 0.01) "hardly changed the AUC" else "changed the AUC"` (`r o1_f3(o1_route1$auc)` instead of `r o1_f3(o1_route0$auc)` among climbers with a known route). By period, the AUC was lowest in `r sub("Period ", "", o1_low$analysis)` (`r o1_f3(o1_low$auc)`) and highest in `r sub("Period ", "", o1_high$analysis)` (`r o1_f3(o1_high$auc)`).
+
+```{r o1-code-sensitivity, code=script_section("02_obj1_summit_success.R", "Sensitivity"), eval=FALSE}
+```
+
+```{r o1-sensitivity-table, echo=FALSE}
+o1_a <- unique(o1_sens$analysis)
+o1_cell <- function(m) sapply(o1_a, function(a) {
+  d <- o1_auc_of(a, m)
+  est_ci(d$auc, d$lower, d$upper, 3)
+})
+nice_table(data.frame(Analysis = o1_a,
+                      Climbers = fmt_big(o1_sens$climbers[match(o1_a, o1_sens$analysis)]),
+                      `Logistic regression, AUC (95% CI)` = o1_cell("GLM"),
+                      `GAM, AUC (95% CI)` = o1_cell("GAM"), check.names = FALSE),
+           caption = tab_cap("Sensitivity analyses (validation set). Known route: climbers for whom the type of route is recorded; the route variables are standard route and commercial route.", "o1-sensitivity"),
+           align = "lrrr")
+```
+
+## Limitations {#o1-limitations}
+
+Weather, fitness and previous experience of the climbers are not in the data used here. Oxygen use and the number of hired staff above base camp are recorded during the expedition, so their odds ratios describe associations, not effects. Climbers with a missing value were removed`r if (all(o1_data$success_removed < o1_data$success_percent)) "; they succeeded less often, so the analysed climbers are not fully representative" else ""`. Climbers of one expedition share weather, route and leadership. The confidence intervals of the logistic regression and the bootstrap account for this, but the p-value of the primary test does not.
+
+## Conclusions {#o1-conclusions}
+
+`r if (o1_test$reject_h0) "Summit success of expedition members can be predicted well by the definition of the protocol" else "Summit success of expedition members cannot be predicted well by the definition of the protocol"`: the `r o1_long[[o1_final]]` reaches an AUC of `r o1_f3(o1_fin$auc)` in expeditions that were not used to build it, and the AUC `r if (o1_test$reject_h0) "is" else "is not shown to be"` above 0.80. `r if (max(o1_aucs$auc) - o1_aucs$auc[o1_aucs$model == "GLM"] < 0.02) "A simple logistic regression does about as well as the SVM and the neural network, and its odds ratios can be explained." else "The more flexible models predict better than the logistic regression, but are harder to explain."` `r if (o1_noox$upper < o1_with$lower) paste0("The prediction depends strongly on oxygen use, which is only known during the expedition. Without it, the AUC falls to ", o1_f3(o1_noox$auc), ", so the model describes who succeeds better than it could advise a climber before the expedition.") else "The AUC changes little without oxygen use, so the model could also be applied before the expedition."`

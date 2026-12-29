@@ -1,0 +1,11 @@
+"variable","objectives","unit","n","missing","mean","median","q1","q3","min","max"
+"Age (years)","1, 2","climber",70846,1720,39.2634869999696,38,31,47,12,86
+"Calendar year","1, 2, 3, 4","expedition",11788,0,2004.276043434,2007,1996,2015,1950,2025
+"Team members (without hired staff)","1","expedition",11788,0,6.24720054292495,5,2,8,0,99
+"Hired staff","1","expedition",11788,0,3.33559552086858,2,0,4,0,99
+"Team size (members and hired staff)","2, 3, 4","expedition",11788,0,9.58279606379375,7,3,12,0,198
+"Share of hired staff (%)","4","expedition",11775,13,18.9451804423355,11.1111111111111,0,33.739837398374,0,100
+"Mean age of the team (years)","4","expedition",11710,78,38.0573889172976,37.6,33.125,42.0817307692308,18,83
+"Share of women (%)","4","expedition",11775,13,9.95865604006132,0,0,16.6666666666667,0,100
+"Peak height (m)","1, 2, 4","expedition",11788,0,7780.87953851374,8163,6920,8516,5407,8849
+"Years since first ascent","1, 2","expedition",11788,0,42.3802171700045,48,31,57,0,89
