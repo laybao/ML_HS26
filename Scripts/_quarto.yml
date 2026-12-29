@@ -1,0 +1,4 @@
+# Quarto settings for all .qmd files in Scripts/: the rendered .html files are
+# saved in Reports/. Results of the scripts in Reports/ are not touched.
+project:
+  output-dir: ../Reports
